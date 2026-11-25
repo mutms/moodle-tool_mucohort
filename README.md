@@ -69,7 +69,7 @@ records: they offer visible cohorts and cohorts in contexts with `moodle/cohort:
 For developers: the rule is `can_use()` of the cohort type classes. Other MuTMS plugins use
 `tool_mulib\local\cohort_util::can_use()` and the SQL condition `cohort_util::get_use_sql()`; the three
 must be kept in sync. Forms use `cohortpicker` and `cohortpickermany` elements of tool_mulib, their source base
-`tool_mulib\muform\cohortpicker\base` applies the rule; web services check `cohort_util::can_use()`.
+`tool_mulib\picker\cohort\base` applies the rule; web services check `cohort_util::can_use()`.
 
 ## Who may view cohort members
 

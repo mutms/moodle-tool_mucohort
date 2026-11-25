@@ -16,15 +16,15 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\phpunit\muform\cohortpicker;
+namespace tool_mucohort\phpunit\picker\cohort;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use tool_mucohort\local\type\curated;
-use tool_mucohort\muform\cohortpicker\candidate_cohortid;
-use tool_mucohort\muform\cohortpicker\compare_cohortids;
-use tool_mucohort\muform\cohortpicker\rule_cohortid;
-use tool_mucohort\muform\cohortpicker\rule_cohortids;
+use tool_mucohort\picker\cohort\candidate_cohortid;
+use tool_mucohort\picker\cohort\compare_cohortids;
+use tool_mucohort\picker\cohort\rule_cohortid;
+use tool_mucohort\picker\cohort\rule_cohortids;
 
 /**
  * Tests of cohort picker sources of advanced cohorts.
@@ -48,23 +48,23 @@ final class sources_test extends \advanced_testcase {
     /**
      * Ids of cohorts offered by a source.
      *
-     * @param \tool_mulib\muform\cohortpicker\base $source
+     * @param \tool_mulib\picker\cohort\base $source
      * @param string $query
      * @param string[] $exclude
      * @return int[]
      */
-    private function search(\tool_mulib\muform\cohortpicker\base $source, string $query, array $exclude = []): array {
+    private function search(\tool_mulib\picker\cohort\base $source, string $query, array $exclude = []): array {
         return array_column($source->search($query, $exclude)['cohorts'], 'id');
     }
 
     /**
      * Values accepted by a source.
      *
-     * @param \tool_mulib\muform\cohortpicker\base $source
+     * @param \tool_mulib\picker\cohort\base $source
      * @param string[] $values
      * @return string[]
      */
-    private function accepted(\tool_mulib\muform\cohortpicker\base $source, array $values): array {
+    private function accepted(\tool_mulib\picker\cohort\base $source, array $values): array {
         return array_map('strval', array_keys($source->labels($values)));
     }
 

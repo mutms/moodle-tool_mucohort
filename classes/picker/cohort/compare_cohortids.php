@@ -16,37 +16,38 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\muform\userpicker;
+namespace tool_mucohort\picker\cohort;
 
-use tool_mucohort\local\type\advanced;
+use core\context;
 use tool_mucohort\local\type\base;
+use tool_mulib\local\cohort_util;
 use tool_mulib\local\sql;
 
 /**
- * New access record user of an advanced cohort.
+ * Cohorts to compare with - only cohorts with members visible to the current user.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class access_add_userid extends \tool_mulib\muform\userpicker\base {
-    /** @var advanced */
-    private advanced $cohort;
+final class compare_cohortids extends \tool_mulib\picker\cohort\base {
+    /** @var base target cohort */
+    private base $cohort;
 
     /**
      * Constructor.
      *
-     * @param int $cohortid
+     * @param int $cohortid target cohort
      */
     public function __construct(
-        /** @var int cohort id */
+        /** @var int target cohort id */
         private readonly int $cohortid
     ) {
         $cohort = base::fetch($cohortid);
-        if (!($cohort instanceof advanced) || !$cohort->can_manage_access()) {
+        if (!$cohort->can_view_members()) {
             throw new \core\exception\required_capability_exception(
                 $cohort->get_context(),
-                'tool/mucohort:manageaccess',
+                'tool/mucohort:viewmembers',
                 'nopermissions',
                 ''
             );
@@ -60,20 +61,23 @@ final class access_add_userid extends \tool_mulib\muform\userpicker\base {
     }
 
     #[\Override]
-    protected function get_context(): \core\context {
+    protected function get_context(): context {
         return $this->cohort->get_context();
     }
 
     /**
-     * Users with access record are not candidates.
+     * The target cohort cannot be compared with itself.
      *
-     * @return sql|null
+     * @return int[]
      */
     #[\Override]
-    protected function get_candidates_sql(): ?sql {
-        return new sql(
-            "NOT EXISTS (SELECT 'x' FROM {tool_mucohort_access} a WHERE a.userid = u.id AND a.mucohortid = :amucohortid)",
-            ['amucohortid' => $this->cohort->get_mucohort()->id]
-        );
+    protected function get_excluded_cohortids(): array {
+        return [$this->cohortid];
+    }
+
+    #[\Override]
+    protected function get_restriction_sql(): ?sql {
+        global $USER;
+        return cohort_util::get_view_members_sql('ch', (int)$USER->id);
     }
 }

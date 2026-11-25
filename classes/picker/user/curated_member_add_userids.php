@@ -16,22 +16,22 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\muform\userpicker;
+namespace tool_mucohort\picker\user;
 
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\curated;
 use tool_mulib\local\sql;
 
 /**
- * Users for new exceptions of an advanced cohort.
+ * New members of a curated cohort - candidate cohort, blocked users and tenants are respected.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class exception_add_userids extends \tool_mulib\muform\userpicker\base {
-    /** @var advanced */
-    private advanced $cohort;
+final class curated_member_add_userids extends \tool_mulib\picker\user\base {
+    /** @var curated */
+    private curated $cohort;
 
     /**
      * Constructor.
@@ -43,10 +43,10 @@ final class exception_add_userids extends \tool_mulib\muform\userpicker\base {
         private readonly int $cohortid
     ) {
         $cohort = base::fetch($cohortid);
-        if (!($cohort instanceof advanced) || !$cohort->can_manage_exceptions()) {
+        if (!($cohort instanceof curated) || !$cohort->can_manage_members()) {
             throw new \core\exception\required_capability_exception(
                 $cohort->get_context(),
-                'tool/mucohort:manageexceptions',
+                'tool/mucohort:managemembers',
                 'nopermissions',
                 ''
             );
@@ -64,16 +64,8 @@ final class exception_add_userids extends \tool_mulib\muform\userpicker\base {
         return $this->cohort->get_context();
     }
 
-    /**
-     * Users with exceptions are not candidates.
-     *
-     * @return sql|null
-     */
     #[\Override]
     protected function get_candidates_sql(): ?sql {
-        return new sql(
-            "NOT EXISTS (SELECT 'x' FROM {tool_mucohort_exception} e WHERE e.userid = u.id AND e.mucohortid = :emucohortid)",
-            ['emucohortid' => $this->cohort->get_mucohort()->id]
-        );
+        return $this->cohort->get_new_member_sql();
     }
 }

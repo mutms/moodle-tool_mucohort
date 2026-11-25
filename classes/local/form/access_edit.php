@@ -27,7 +27,7 @@ use tool_mulib\muform\element\submit;
 use tool_mulib\muform\element\userpicker;
 use tool_mulib\muform\form;
 use tool_mucohort\local\type\advanced;
-use tool_mucohort\muform\userpicker\access_add_userid;
+use tool_mucohort\picker\user\access_add_userid;
 
 /**
  * Add or update access record.

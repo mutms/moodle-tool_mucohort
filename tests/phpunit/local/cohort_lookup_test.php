@@ -23,7 +23,7 @@ namespace tool_mucohort\phpunit\local;
 use tool_mucohort\local\access;
 use tool_mucohort\local\type\curated;
 use tool_mulib\local\cohort_util;
-use tool_mulib\muform\cohortpicker\context_cohorts;
+use tool_mulib\picker\cohort\context_cohorts;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(\tool_mulib\local\cohort_util::class)]
-#[CoversClass(\tool_mulib\muform\cohortpicker\base::class)]
+#[CoversClass(\tool_mulib\picker\cohort\base::class)]
 #[Group('MuTMS')]
 final class cohort_lookup_test extends \advanced_testcase {
     public function setUp(): void {

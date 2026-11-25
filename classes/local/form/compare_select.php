@@ -22,7 +22,7 @@ use tool_mulib\muform\element\cohortpickermany;
 use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\form;
-use tool_mucohort\muform\cohortpicker\compare_cohortids;
+use tool_mucohort\picker\cohort\compare_cohortids;
 
 /**
  * Select cohorts to compare with.

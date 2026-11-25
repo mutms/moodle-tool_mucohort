@@ -16,21 +16,22 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\muform\userpicker;
+namespace tool_mucohort\picker\user;
 
+use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
 use tool_mulib\local\sql;
 
 /**
- * New members of a standard cohort.
+ * New access record user of an advanced cohort.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class standard_member_add_userids extends \tool_mulib\muform\userpicker\base {
-    /** @var \core\context cohort context */
-    private \core\context $context;
+final class access_add_userid extends \tool_mulib\picker\user\base {
+    /** @var advanced */
+    private advanced $cohort;
 
     /**
      * Constructor.
@@ -42,10 +43,15 @@ final class standard_member_add_userids extends \tool_mulib\muform\userpicker\ba
         private readonly int $cohortid
     ) {
         $cohort = base::fetch($cohortid);
-        $this->context = $cohort->get_context();
-        if (!($cohort instanceof \tool_mucohort\local\type\standard) || !$cohort->can_manage_members()) {
-            throw new \core\exception\required_capability_exception($this->context, 'moodle/cohort:assign', 'nopermissions', '');
+        if (!($cohort instanceof advanced) || !$cohort->can_manage_access()) {
+            throw new \core\exception\required_capability_exception(
+                $cohort->get_context(),
+                'tool/mucohort:manageaccess',
+                'nopermissions',
+                ''
+            );
         }
+        $this->cohort = $cohort;
     }
 
     #[\Override]
@@ -55,19 +61,19 @@ final class standard_member_add_userids extends \tool_mulib\muform\userpicker\ba
 
     #[\Override]
     protected function get_context(): \core\context {
-        return $this->context;
+        return $this->cohort->get_context();
     }
 
     /**
-     * Existing members are not candidates.
+     * Users with access record are not candidates.
      *
      * @return sql|null
      */
     #[\Override]
     protected function get_candidates_sql(): ?sql {
         return new sql(
-            "NOT EXISTS (SELECT 'x' FROM {cohort_members} cm WHERE cm.userid = u.id AND cm.cohortid = :mcohortid)",
-            ['mcohortid' => $this->cohortid]
+            "NOT EXISTS (SELECT 'x' FROM {tool_mucohort_access} a WHERE a.userid = u.id AND a.mucohortid = :amucohortid)",
+            ['amucohortid' => $this->cohort->get_mucohort()->id]
         );
     }
 }

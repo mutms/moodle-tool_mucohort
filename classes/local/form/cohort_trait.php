@@ -24,7 +24,7 @@ use tool_mulib\muform\element\select;
 use tool_mulib\muform\element\text;
 use tool_mulib\muform\element\radiocards;
 use tool_mucohort\local\type\base;
-use tool_mucohort\muform\cohortpicker\candidate_cohortid;
+use tool_mucohort\picker\cohort\candidate_cohortid;
 
 /**
  * Core cohort settings shared by create and update forms of all types.

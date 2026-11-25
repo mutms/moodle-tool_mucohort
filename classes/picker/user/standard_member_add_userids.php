@@ -16,22 +16,21 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\muform\userpicker;
+namespace tool_mucohort\picker\user;
 
 use tool_mucohort\local\type\base;
-use tool_mucohort\local\type\curated;
 use tool_mulib\local\sql;
 
 /**
- * New members of a curated cohort - candidate cohort, blocked users and tenants are respected.
+ * New members of a standard cohort.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class curated_member_add_userids extends \tool_mulib\muform\userpicker\base {
-    /** @var curated */
-    private curated $cohort;
+final class standard_member_add_userids extends \tool_mulib\picker\user\base {
+    /** @var \core\context cohort context */
+    private \core\context $context;
 
     /**
      * Constructor.
@@ -43,15 +42,10 @@ final class curated_member_add_userids extends \tool_mulib\muform\userpicker\bas
         private readonly int $cohortid
     ) {
         $cohort = base::fetch($cohortid);
-        if (!($cohort instanceof curated) || !$cohort->can_manage_members()) {
-            throw new \core\exception\required_capability_exception(
-                $cohort->get_context(),
-                'tool/mucohort:managemembers',
-                'nopermissions',
-                ''
-            );
+        $this->context = $cohort->get_context();
+        if (!($cohort instanceof \tool_mucohort\local\type\standard) || !$cohort->can_manage_members()) {
+            throw new \core\exception\required_capability_exception($this->context, 'moodle/cohort:assign', 'nopermissions', '');
         }
-        $this->cohort = $cohort;
     }
 
     #[\Override]
@@ -61,11 +55,19 @@ final class curated_member_add_userids extends \tool_mulib\muform\userpicker\bas
 
     #[\Override]
     protected function get_context(): \core\context {
-        return $this->cohort->get_context();
+        return $this->context;
     }
 
+    /**
+     * Existing members are not candidates.
+     *
+     * @return sql|null
+     */
     #[\Override]
     protected function get_candidates_sql(): ?sql {
-        return $this->cohort->get_new_member_sql();
+        return new sql(
+            "NOT EXISTS (SELECT 'x' FROM {cohort_members} cm WHERE cm.userid = u.id AND cm.cohortid = :mcohortid)",
+            ['mcohortid' => $this->cohortid]
+        );
     }
 }

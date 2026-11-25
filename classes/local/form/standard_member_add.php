@@ -23,7 +23,7 @@ use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\element\userpickermany;
 use tool_mulib\muform\form;
-use tool_mucohort\muform\userpicker\standard_member_add_userids;
+use tool_mucohort\picker\user\standard_member_add_userids;
 
 /**
  * Add standard cohort members.

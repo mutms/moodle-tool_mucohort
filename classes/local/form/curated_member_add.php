@@ -26,7 +26,7 @@ use tool_mulib\muform\element\userpickermany;
 use tool_mulib\muform\form;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
-use tool_mucohort\muform\userpicker\curated_member_add_userids;
+use tool_mucohort\picker\user\curated_member_add_userids;
 
 /**
  * Add curated cohort members.

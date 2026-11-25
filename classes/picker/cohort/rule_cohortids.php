@@ -16,7 +16,7 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\muform\cohortpicker;
+namespace tool_mucohort\picker\cohort;
 
 use core\context;
 
@@ -30,7 +30,7 @@ use core\context;
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class rule_cohortids extends \tool_mulib\muform\cohortpicker\base {
+final class rule_cohortids extends \tool_mulib\picker\cohort\base {
     /** @var context context of the advanced cohort */
     private context $context;
 

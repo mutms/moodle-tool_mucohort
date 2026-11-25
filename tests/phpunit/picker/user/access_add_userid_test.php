@@ -16,13 +16,13 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\phpunit\muform\userpicker;
+namespace tool_mucohort\phpunit\picker\user;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use tool_mucohort\local\access;
 use tool_mucohort\local\type\curated;
-use tool_mucohort\muform\userpicker\access_add_userid;
+use tool_mucohort\picker\user\access_add_userid;
 
 /**
  * User granted access to an advanced cohort users picker source tests.
@@ -31,7 +31,7 @@ use tool_mucohort\muform\userpicker\access_add_userid;
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[CoversClass(\tool_mucohort\muform\userpicker\access_add_userid::class)]
+#[CoversClass(\tool_mucohort\picker\user\access_add_userid::class)]
 #[Group('MuTMS')]
 final class access_add_userid_test extends \advanced_testcase {
     public function test_source(): void {

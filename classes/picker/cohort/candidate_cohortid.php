@@ -16,21 +16,18 @@
 
 // phpcs:disable moodle.Files.BoilerplateComment.CommentEndedTooSoon
 
-namespace tool_mucohort\muform\cohortpicker;
+namespace tool_mucohort\picker\cohort;
 
 use core\context;
 
 /**
- * Cohort of cohort membership rule - any cohort the user may use.
- *
- * The cohort already used by the rule stays valid even if the current user cannot use it,
- * because rules may be edited by several people.
+ * Candidate cohort of advanced cohort - any cohort the user may use.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class rule_cohortid extends \tool_mulib\muform\cohortpicker\base {
+final class candidate_cohortid extends \tool_mulib\picker\cohort\base {
     /** @var context context of the advanced cohort */
     private context $context;
 
@@ -39,7 +36,7 @@ final class rule_cohortid extends \tool_mulib\muform\cohortpicker\base {
      *
      * @param int $contextid context of the advanced cohort
      * @param int $cohortid advanced cohort id, 0 when cohort is not saved yet
-     * @param int $currentid cohort id used by the rule
+     * @param int $currentid current candidate cohort, it stays valid even if it cannot be used any more
      */
     public function __construct(
         /** @var int context id */

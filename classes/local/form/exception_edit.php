@@ -27,7 +27,7 @@ use tool_mulib\muform\element\textarea;
 use tool_mulib\muform\element\userpickermany;
 use tool_mulib\muform\form;
 use tool_mucohort\local\exception;
-use tool_mucohort\muform\userpicker\exception_add_userids;
+use tool_mucohort\picker\user\exception_add_userids;
 
 /**
  * Add or update exceptions.
