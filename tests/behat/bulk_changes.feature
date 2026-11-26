@@ -20,7 +20,7 @@ Feature: Bulk changes of cohort members and exceptions
   Scenario: Admin adds pasted users and removes uploaded users of a standard cohort
     Given I log in as "admin"
     And I visit "/admin/tool/mucohort/index.php"
-    And I click on "Cohort 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Cohort 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
     And I click on "Cohort actions" "button"
     And I click on "Bulk changes" "link"
@@ -46,8 +46,8 @@ Feature: Bulk changes of cohort members and exceptions
     And I should see "nobody"
     When I press "Apply changes (2)"
     Then I should see "Users processed: 2"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name |
+    And the following should exist in the mureport:
+      | Full name  |
       | User 1     |
       | User 2     |
       | User 3     |
@@ -70,10 +70,10 @@ Feature: Bulk changes of cohort members and exceptions
     And I should see "Ready: 2"
     When I press "Apply changes (2)"
     Then I should see "Users processed: 2"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name |
+    And the following should exist in the mureport:
+      | Full name  |
       | User 1     |
-    And I should not see "User 2" in the "reportbuilder-table" "table"
+    And I should not see "User 2" in the ".tool_mureport-table" "css_element"
 
   Scenario: Admin changes members and exceptions of a curated cohort in bulk
     Given I log in as "admin"
@@ -96,8 +96,8 @@ Feature: Bulk changes of cohort members and exceptions
     Then I should see "Ready: 1"
     And I should see "Not allowed: 1"
     And I press "Apply changes (1)"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name |
+    And the following should exist in the mureport:
+      | Full name  |
       | User 1     |
 
     When I click on "Exceptions" "link" in the ".secondary-navigation" "css_element"
@@ -118,12 +118,12 @@ Feature: Bulk changes of cohort members and exceptions
     And I press "Update preview"
     And I press "Apply changes (2)"
     Then I should see "Users processed: 2"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name | Exception | Reason  |
+    And the following should exist in the mureport:
+      | Full name  | Exception | Reason  |
       | User 1     | Blocked   | Leavers |
       | User 3     | Blocked   | Leavers |
     When I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    Then I should see "No cohort members found"
+    Then I should see "Nothing to display"
 
     When I click on "Exceptions" "link" in the ".secondary-navigation" "css_element"
     And I click on "Cohort actions" "button"
@@ -138,7 +138,7 @@ Feature: Bulk changes of cohort members and exceptions
     And I press "Update preview"
     And I press "Apply changes (1)"
     Then I should see "Users processed: 1"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name | Exception |
+    And the following should exist in the mureport:
+      | Full name  | Exception |
       | User 3     | Blocked   |
-    And I should not see "User 1" in the "reportbuilder-table" "table"
+    And I should not see "User 1" in the ".tool_mureport-table" "css_element"

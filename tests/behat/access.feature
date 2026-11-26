@@ -22,14 +22,14 @@ Feature: Delegated access to advanced cohorts via access records
 
   Scenario: Admin grants access and the delegate sees only what the access record allows
     When I click on "Access" "link" in the ".secondary-navigation" "css_element"
-    And I should see "No access records found"
+    And I should see "Nothing to display"
     And I press "Grant access"
     And I set the following muform fields in the "dialog[open]" "css_element":
       | User        | Del Egate |
       | iscurator   | 1         |
     And I click on "Grant access" "button" in the "dialog[open]" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name | Curator | Use cohort | View members |
+    Then the following should exist in the mureport:
+      | Full name  | Curator | Use cohort | View members |
       | Del Egate  | Yes     | No         | No           |
     And I click on "Overview" "link" in the ".secondary-navigation" "css_element"
     And I should see "Del Egate"
@@ -39,9 +39,9 @@ Feature: Delegated access to advanced cohorts via access records
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    Then I should see "Curated 1" in the "reportbuilder-table" "table"
+    Then I should see "Curated 1" in the ".tool_mureport-table" "css_element"
     And "Create cohort" "button" should not exist
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And "Members" "link" should not exist in the ".secondary-navigation" "css_element"
     And "Edit" "button" should not exist
     And I click on "Access" "link" in the ".secondary-navigation" "css_element"
@@ -52,9 +52,9 @@ Feature: Delegated access to advanced cohorts via access records
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Access" "link" in the ".secondary-navigation" "css_element"
-    And I press "Update access" action in the "Del Egate" report row
+    And I click on "Update access" action in the "Del Egate" mureport row
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Permissions | managemembers |
     And I click on "Update access" "button" in the "dialog[open]" "css_element"
@@ -62,24 +62,21 @@ Feature: Delegated access to advanced cohorts via access records
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Permissions | usecohort, viewmembers |
     And I click on "Update access" "button" in the "dialog[open]" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name | Curator | Use cohort | View members |
+    Then the following should exist in the mureport:
+      | Full name  | Curator | Use cohort | View members |
       | Del Egate  | Yes     | Yes        | Yes          |
-    And I press "+ Add filter"
-    And I click on "Manage members" "button" in the ".tool_mulib-report-filter-bar-popover" "css_element"
-    And I click on "Yes" "button" in the ".tool_mulib-report-filter-bar-popover" "css_element"
-    And I should see "No access records found"
-    And I click on "Manage members: Yes" "button"
-    And I click on "No" "button" in the ".tool_mulib-report-filter-bar-popover" "css_element"
-    And I should see "Del Egate" in the "reportbuilder-table" "table"
-    And I click on "Remove filter: Manage members" "button"
+    And I set the "Manage members" mureport filter to "Yes"
+    And I should see "Nothing to display"
+    And I set the "Manage members" mureport filter to "No"
+    And I should see "Del Egate" in the ".tool_mureport-table" "css_element"
+    And I remove the "Manage members" mureport filter
     And I log out
 
     When I log in as "delegate"
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     Then "Members" "link" should exist in the ".secondary-navigation" "css_element"
     And I log out
 
@@ -87,8 +84,8 @@ Feature: Delegated access to advanced cohorts via access records
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Access" "link" in the ".secondary-navigation" "css_element"
-    And I press "Revoke access" action in the "Del Egate" report row
+    And I click on "Revoke access" action in the "Del Egate" mureport row
     And I click on "Revoke access" "button" in the "dialog[open]" "css_element"
-    Then I should see "No access records found"
+    Then I should see "Nothing to display"

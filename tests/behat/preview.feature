@@ -47,14 +47,14 @@ Feature: Preview of draft rules and running of queued syncs
     Then I should see "Taking over queued sync"
     And I should see "Sync result: Finished, added: 1, removed: 0"
     And I press "Continue"
-    And the following should exist in the "reportbuilder-table" table:
+    And the following should exist in the mureport:
       | Status   | Added | Removed |
       | Finished | 1     | 0       |
     And I run all adhoc tasks
     And I reload the page
     And "Run queued sync now" "button" should not exist
-    And I should see "Finished" in the "reportbuilder-table" "table"
-    And I should not see "Failed" in the "reportbuilder-table" "table"
+    And I should see "Finished" in the ".tool_mureport-table" "css_element"
+    And I should not see "Failed" in the ".tool_mureport-table" "css_element"
 
   Scenario: Admin uses custom profile field in rules after the values are prepared
     Given the following "custom profile fields" exist:

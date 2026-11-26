@@ -35,7 +35,7 @@ Feature: Member managers of curated cohorts
   Scenario: Member manager adds and removes members within the limits
     When I log in as "delegate"
     And I visit "/admin/tool/mucohort/index.php"
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
     And I should see "Candidate cohort"
     And I should see "Maximum number of members"
@@ -51,10 +51,10 @@ Feature: Member managers of curated cohorts
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Users | User 1 |
     And I click on "Add members" "button" in the "dialog[open]" "css_element"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name |
+    And the following should exist in the mureport:
+      | Full name  |
       | User 1     |
 
-    When I press "Remove member" action in the "User 1" report row
+    When I click on "Remove member" action in the "User 1" mureport row
     And I click on "Remove member" "button" in the "dialog[open]" "css_element"
-    Then I should see "No cohort members found"
+    Then I should see "Nothing to display"

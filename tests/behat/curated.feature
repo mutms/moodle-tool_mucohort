@@ -82,7 +82,7 @@ Feature: Management of curated cohorts
     And I change window size to "large"
     And I log in as "admin"
     And I navigate to "Users > Accounts > Cohort management" in site administration
-    And I click on "Cohort 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Cohort 1" "link" in the ".tool_mureport-table" "css_element"
     When I click on "Cohort actions" "button"
     And I click on "Convert cohort type" "link"
     Then I should see "Cohort members are not changed" in the "dialog[open]" "css_element"
@@ -92,7 +92,7 @@ Feature: Management of curated cohorts
     And I should see "Curated"
     And I should see "Unlimited"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    And I should see "User 1" in the "reportbuilder-table" "table"
+    And I should see "User 1" in the ".tool_mureport-table" "css_element"
     And I click on "Overview" "link" in the ".secondary-navigation" "css_element"
 
     When I click on "Cohort actions" "button"
@@ -103,4 +103,4 @@ Feature: Management of curated cohorts
     Then I should see "Standard"
     And I should not see "Unlimited"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    And I should see "User 1" in the "reportbuilder-table" "table"
+    And I should see "User 1" in the ".tool_mureport-table" "css_element"

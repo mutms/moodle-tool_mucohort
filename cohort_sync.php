@@ -47,6 +47,9 @@ if (!($cohort instanceof rules) || !$cohort->can_view()) {
 
 $currenturl = new url('/admin/tool/mucohort/cohort_sync.php', ['id' => $cohort->get_id()]);
 management::setup_cohort_page($currenturl, $cohort, 'cohort_sync');
+$report = \tool_mucohort\mureport\system_report\sync_history::make_instance($cohort->get_id());
+$report->require_access();
+$report->init_page($currenturl);
 
 /** @var \tool_mucohort\output\renderer $renderer */
 $renderer = $PAGE->get_renderer('tool_mucohort');
@@ -62,18 +65,6 @@ if ($actions->has_items()) {
 
 echo $OUTPUT->header();
 
-$report = \core_reportbuilder\system_report_factory::create(
-    \tool_mucohort\reportbuilder\local\systemreports\sync_history::class,
-    $context,
-    '',
-    '',
-    0,
-    ['cohortid' => $cohort->get_id()]
-);
-echo $OUTPUT->render(new \tool_mulib\output\report_filter_bar($report, pinned: [
-    'sync:status' => null,
-]));
-echo $report->output();
-echo $OUTPUT->render(new \tool_mulib\output\report_pager($report));
+echo $OUTPUT->render(new \tool_mureport\output\report_full($report));
 
 echo $OUTPUT->footer();

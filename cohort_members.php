@@ -51,6 +51,9 @@ if (!$cohort->can_view_members()) {
 
 $currenturl = new url('/admin/tool/mucohort/cohort_members.php', ['id' => $record->id]);
 management::setup_cohort_page($currenturl, $cohort, 'cohort_members');
+$report = \tool_mucohort\mureport\system_report\members::make_instance($cohort->get_id());
+$report->require_access();
+$report->init_page($currenturl);
 
 $actions = new header_actions(get_string('management_actions', 'tool_mucohort'));
 if ($cohort->get_member_add_form_class() && $cohort->can_manage_members()) {
@@ -84,20 +87,6 @@ if ($cohort instanceof \tool_mucohort\local\type\advanced) {
     echo $renderer->render_members_info($cohort);
 }
 
-$report = \core_reportbuilder\system_report_factory::create(
-    \tool_mucohort\reportbuilder\local\systemreports\members::class,
-    $context,
-    '',
-    '',
-    0,
-    ['cohortid' => $record->id]
-);
-echo $OUTPUT->render(new \tool_mulib\output\report_filter_bar($report, pinned: [
-    'user:fullname' => null,
-    'user:forced' => null,
-    'user:suspended' => null,
-]));
-echo $report->output();
-echo $OUTPUT->render(new \tool_mulib\output\report_pager($report));
+echo $OUTPUT->render(new \tool_mureport\output\report_full($report));
 
 echo $OUTPUT->footer();

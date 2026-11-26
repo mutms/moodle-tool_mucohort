@@ -98,6 +98,7 @@ the three must be kept in sync.
 Required plugins:
 
 * [Additional tools library plugin](https://github.com/mutms/moodle-tool_mulib)
+* [Advanced report builder plugin](https://github.com/mutms/moodle-tool_mureport)
 
 ## AI disclosure
 

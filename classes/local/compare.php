@@ -222,4 +222,18 @@ final class compare {
         $rs->close();
         return $count;
     }
+
+    /**
+     * Does the user match the member condition of a cohort?
+     *
+     * @param sql $condition condition on user table alias "u"
+     * @param int $userid
+     * @return bool
+     */
+    public static function is_user_allowed(sql $condition, int $userid): bool {
+        global $DB;
+        $sql = (new sql("SELECT 'x' FROM {user} u WHERE u.id = ? /* condition */", [$userid]))
+            ->replace_comment('condition', $condition->wrap('AND (', ')'));
+        return $DB->record_exists_sql($sql->sql, $sql->params);
+    }
 }

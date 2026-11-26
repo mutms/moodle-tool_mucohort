@@ -49,6 +49,9 @@ if (!($cohort instanceof advanced) || !$cohort->can_view_members()) {
 
 $currenturl = new url('/admin/tool/mucohort/cohort_exceptions.php', ['id' => $cohort->get_id()]);
 management::setup_cohort_page($currenturl, $cohort, 'cohort_exceptions');
+$report = \tool_mucohort\mureport\system_report\exceptions::make_instance($cohort->get_id());
+$report->require_access();
+$report->init_page($currenturl);
 
 $actions = new header_actions(get_string('management_actions', 'tool_mucohort'));
 if ($cohort->can_manage_exceptions()) {
@@ -69,20 +72,6 @@ echo $OUTPUT->header();
 
 echo html_writer::tag('p', get_string('exceptions_info', 'tool_mucohort'), ['class' => 'text-muted']);
 
-$report = \core_reportbuilder\system_report_factory::create(
-    \tool_mucohort\reportbuilder\local\systemreports\exceptions::class,
-    $context,
-    '',
-    '',
-    0,
-    ['cohortid' => $cohort->get_id()]
-);
-echo $OUTPUT->render(new \tool_mulib\output\report_filter_bar($report, pinned: [
-    'user:fullname' => null,
-    'user:type' => null,
-    'user:member' => null,
-]));
-echo $report->output();
-echo $OUTPUT->render(new \tool_mulib\output\report_pager($report));
+echo $OUTPUT->render(new \tool_mureport\output\report_full($report));
 
 echo $OUTPUT->footer();

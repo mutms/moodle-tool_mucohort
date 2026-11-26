@@ -26,7 +26,7 @@ Feature: Forced and blocked users of advanced cohorts
 
     When I log in as "delegate"
     And I visit "/admin/tool/mucohort/index.php"
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Exceptions" "link" in the ".secondary-navigation" "css_element"
     And I press "Add exceptions"
     And I set the following muform fields in the "dialog[open]" "css_element":
@@ -34,27 +34,27 @@ Feature: Forced and blocked users of advanced cohorts
       | Exception | 1              |
       | Reason    | Pilot users    |
     And I click on "Add exceptions" "button" in the "dialog[open]" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name | Exception | Member | Reason      |
+    Then the following should exist in the mureport:
+      | Full name  | Exception | Member | Reason      |
       | User 1     | Forced    | Yes    | Pilot users |
       | User 2     | Forced    | Yes    | Pilot users |
 
-    When I press "Update exception" action in the "User 2" report row
+    When I click on "Update exception" action in the "User 2" mureport row
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Exception | 2               |
       | Reason    | Cheated in exam |
     And I click on "Update exception" "button" in the "dialog[open]" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name | Exception | Member | Reason          |
+    Then the following should exist in the mureport:
+      | Full name  | Exception | Member | Reason          |
       | User 2     | Blocked   | No     | Cheated in exam |
 
-    When I press "Remove exception" action in the "User 1" report row
+    When I click on "Remove exception" action in the "User 1" mureport row
     Then I should see "User stays a member of the cohort." in the "dialog[open]" "css_element"
     And I click on "Remove exception" "button" in the "dialog[open]" "css_element"
-    Then I should not see "User 1" in the "reportbuilder-table" "table"
+    Then I should not see "User 1" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    And I should see "User 1" in the "reportbuilder-table" "table"
-    And I should not see "User 2" in the "reportbuilder-table" "table"
+    And I should see "User 1" in the ".tool_mureport-table" "css_element"
+    And I should not see "User 2" in the ".tool_mureport-table" "css_element"
     And I click on "Overview" "link" in the ".secondary-navigation" "css_element"
     And I should see "Forced: 0, blocked: 1"
 
@@ -76,10 +76,10 @@ Feature: Forced and blocked users of advanced cohorts
 
     When I log in as "delegate"
     And I visit "/admin/tool/mucohort/index.php"
-    And I click on "Curated 1" "link" in the "reportbuilder-table" "table"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Exceptions" "link" in the ".secondary-navigation" "css_element"
-    Then I should see "User 1" in the "reportbuilder-table" "table"
-    And I should see "Blocked" in the "reportbuilder-table" "table"
+    Then I should see "User 1" in the ".tool_mureport-table" "css_element"
+    And I should see "Blocked" in the ".tool_mureport-table" "css_element"
     And I should not see "Cheated in exam"
     And "Add exceptions" "button" should not exist
 
@@ -91,12 +91,12 @@ Feature: Forced and blocked users of advanced cohorts
       | Exception | 1              |
     And I click on "Add exceptions" "button" in the "dialog[open]" "css_element"
 
-    And I press "Remove exception" action in the "User 1" report row
+    And I click on "Remove exception" action in the "User 1" mureport row
     Then I should see "User stays a member of the cohort." in the "dialog[open]" "css_element"
     And I should not see "User is removed from the cohort." in the "dialog[open]" "css_element"
     And I click on "Remove exception" "button" in the "dialog[open]" "css_element"
 
-    And I press "Remove exception" action in the "User 2" report row
+    And I click on "Remove exception" action in the "User 2" mureport row
     And I set the following muform fields in the "dialog[open]" "css_element":
       | removemember | 1 |
     Then I should see "User is removed from the cohort." in the "dialog[open]" "css_element"
@@ -104,5 +104,5 @@ Feature: Forced and blocked users of advanced cohorts
     And I click on "Remove exception" "button" in the "dialog[open]" "css_element"
 
     When I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    Then I should see "User 1" in the "reportbuilder-table" "table"
-    And I should not see "User 2" in the "reportbuilder-table" "table"
+    Then I should see "User 1" in the ".tool_mureport-table" "css_element"
+    And I should not see "User 2" in the ".tool_mureport-table" "css_element"

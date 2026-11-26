@@ -26,7 +26,7 @@
  */
 
 use tool_mucohort\local\type\base;
-use tool_mucohort\reportbuilder\local\systemreports\compare;
+use tool_mucohort\local\compare;
 use tool_mulib\muform\handler;
 use core\url;
 
@@ -94,7 +94,7 @@ if ($form->get_data()) {
     } else {
         $cohort->remove_member((int)$user->id);
     }
-    $handler->submitted($returnurl);
+    $handler->submitted($returnurl, ['changed' => 'reload']);
 }
 
 $handler->render($form);

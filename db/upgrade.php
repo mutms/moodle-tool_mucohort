@@ -69,5 +69,23 @@ function xmldb_tool_mucohort_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026112053, 'tool', 'mucohort');
     }
 
+    if ($oldversion < 2026112653) {
+        $classes = [
+            'tool_mucohort\\reportbuilder\\local\\systemreports\\access',
+            'tool_mucohort\\reportbuilder\\local\\systemreports\\cohorts',
+            'tool_mucohort\\reportbuilder\\local\\systemreports\\compare',
+            'tool_mucohort\\reportbuilder\\local\\systemreports\\exceptions',
+            'tool_mucohort\\reportbuilder\\local\\systemreports\\members',
+            'tool_mucohort\\reportbuilder\\local\\systemreports\\sync_history',
+        ];
+        foreach ($classes as $classname) {
+            foreach (\core_reportbuilder\local\models\report::get_records(['source' => $classname]) as $report) {
+                $report->delete();
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026112653, 'tool', 'mucohort');
+    }
+
     return true;
 }

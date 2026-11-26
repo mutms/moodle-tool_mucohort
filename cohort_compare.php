@@ -64,6 +64,12 @@ $with = implode(',', $compare->get_withids());
 
 $currenturl = new url('/admin/tool/mucohort/cohort_compare.php', ['id' => $cohort->get_id(), 'with' => $with, 'mode' => $mode]);
 management::setup_cohort_page($currenturl, $cohort, 'cohort_members');
+$report = null;
+if ($withids) {
+    $report = \tool_mucohort\mureport\system_report\compare::make_instance($cohort->get_id(), $with, $mode);
+    $report->require_access();
+    $report->init_page($currenturl);
+}
 $PAGE->set_title(get_string('compare_cohorts', 'tool_mucohort') . \moodle_page::TITLE_SEPARATOR . $cohort->get_formatted_name());
 
 $formurl = new url('/admin/tool/mucohort/cohort_compare.php', ['id' => $cohort->get_id()]);
@@ -118,19 +124,7 @@ if ($withids) {
     echo html_writer::tag('ul', implode('', $links), ['class' => 'nav nav-pills my-3']);
     echo html_writer::tag('p', get_string('compare_' . $mode . '_desc', 'tool_mucohort'), ['class' => 'text-muted']);
 
-    $report = \core_reportbuilder\system_report_factory::create(
-        \tool_mucohort\reportbuilder\local\systemreports\compare::class,
-        $context,
-        '',
-        '',
-        0,
-        ['cohortid' => $cohort->get_id(), 'with' => $with, 'mode' => $mode]
-    );
-    echo $OUTPUT->render(new \tool_mulib\output\report_filter_bar($report, pinned: [
-        'user:fullname' => null,
-    ]));
-    echo $report->output();
-    echo $OUTPUT->render(new \tool_mulib\output\report_pager($report));
+    echo $OUTPUT->render(new \tool_mureport\output\report_full($report));
 }
 
 echo $OUTPUT->footer();

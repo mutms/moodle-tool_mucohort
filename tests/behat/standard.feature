@@ -51,7 +51,7 @@ Feature: Management of standard cohorts
     Given I change window size to "large"
     And I log in as "admin"
     When I navigate to "Users > Accounts > Cohort management" in site administration
-    Then the following should exist in the "reportbuilder-table" table:
+    Then the following should exist in the mureport:
       | Name     | Cohort ID | Category | Type     | Cohort size |
       | Cohort 1 | CH1       | System   | Standard | 2           |
       | Cohort 2 | CH2       | Cat 1    | Standard | 1           |
@@ -90,16 +90,16 @@ Feature: Management of standard cohorts
     And I click on "Delete cohort" "link"
     And I click on "Delete cohort" "button" in the "dialog[open]" "css_element"
     Then I should not see "Cohort 44"
-    And I should see "Cohort 3" in the "reportbuilder-table" "table"
+    And I should see "Cohort 3" in the ".tool_mureport-table" "css_element"
 
   Scenario: Admin may add and remove cohort members
     Given I change window size to "large"
     And I log in as "admin"
     And I navigate to "Users > Accounts > Cohort management" in site administration
-    When I click on "Cohort 1" "link" in the "reportbuilder-table" "table"
+    When I click on "Cohort 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name | Email address     |
+    Then the following should exist in the mureport:
+      | Full name  | Email address     |
       | User 1     | user1@example.com |
       | User 2     | user2@example.com |
 
@@ -107,14 +107,14 @@ Feature: Management of standard cohorts
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Users | User 3 |
     And I click on "Add members" "button" in the "dialog[open]" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name | Email address     |
+    Then the following should exist in the mureport:
+      | Full name  | Email address     |
       | User 3     | user3@example.com |
 
-    When I press "Remove member" action in the "User 1" report row
+    When I click on "Remove member" action in the "User 1" mureport row
     And I click on "Remove member" "button" in the "dialog[open]" "css_element"
-    Then I should not see "User 1" in the "reportbuilder-table" "table"
-    And I should see "User 2" in the "reportbuilder-table" "table"
+    Then I should not see "User 1" in the ".tool_mureport-table" "css_element"
+    And I should see "User 2" in the ".tool_mureport-table" "css_element"
 
   Scenario: Category cohort manager sees only cohorts from own category
     Given I change window size to "large"
@@ -122,7 +122,7 @@ Feature: Management of standard cohorts
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    Then the following should exist in the "reportbuilder-table" table:
+    Then the following should exist in the mureport:
       | Name     | Category |
       | Cohort 2 | Cat 1    |
       | Cohort 3 | Cat 2    |
@@ -154,20 +154,20 @@ Feature: Management of standard cohorts
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Users | User 3 |
     And I click on "Add members" "button" in the "dialog[open]" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name |
+    Then the following should exist in the mureport:
+      | Full name  |
       | User 3     |
 
-    When I press "Remove member" action in the "User 3" report row
+    When I click on "Remove member" action in the "User 3" mureport row
     And I click on "Remove member" "button" in the "dialog[open]" "css_element"
-    Then I should see "No cohort members found"
+    Then I should see "Nothing to display"
 
     When I click on "Overview" "link" in the ".secondary-navigation" "css_element"
     And I click on "Cohort actions" "button"
     And I click on "Delete cohort" "link"
     And I click on "Delete cohort" "button" in the "dialog[open]" "css_element"
     Then I should not see "Cohort 55"
-    And I should see "Cohort 2" in the "reportbuilder-table" "table"
+    And I should see "Cohort 2" in the ".tool_mureport-table" "css_element"
 
   Scenario: Cohort viewer may see cohorts but not members or any actions
     Given I change window size to "large"
@@ -175,14 +175,14 @@ Feature: Management of standard cohorts
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    Then the following should exist in the "reportbuilder-table" table:
+    Then the following should exist in the mureport:
       | Name     | Category | Cohort size |
       | Cohort 2 | Cat 1    | 1           |
       | Cohort 3 | Cat 2    | 0           |
     And "Create cohort" "button" should not exist
-    And "Cohort 2" row "Actions" column of "reportbuilder-table" table should not contain "Delete cohort"
+    And the "Delete cohort" action should not exist in the "Cohort 2" mureport row
 
-    When I click on "Cohort 2" "link" in the "reportbuilder-table" "table"
+    When I click on "Cohort 2" "link" in the ".tool_mureport-table" "css_element"
     Then I should see "CH2"
     And "Edit" "button" should not exist
     And "Members" "link" should not exist in the ".secondary-navigation" "css_element"
@@ -193,10 +193,10 @@ Feature: Management of standard cohorts
     And I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohort management" in current page administration
-    When I click on "Cohort 2" "link" in the "reportbuilder-table" "table"
+    When I click on "Cohort 2" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
-    Then the following should exist in the "reportbuilder-table" table:
-      | First name |
+    Then the following should exist in the mureport:
+      | Full name  |
       | User 1     |
     And "Add members" "button" should not exist
     And "Edit" "button" should not exist
@@ -206,14 +206,14 @@ Feature: Management of standard cohorts
       | takeover | 1 | tool_mucohort |
     And I log in as "admin"
     When I visit "/cohort/index.php"
-    Then I should see "Cohort 1" in the "reportbuilder-table" "table"
-    And I should see "Type" in the "reportbuilder-table" "table"
+    Then I should see "Cohort 1" in the ".tool_mureport-table" "css_element"
+    And I should see "Type" in the ".tool_mureport-table" "css_element"
     When I navigate to "Users > Accounts > Cohorts" in site administration
-    Then I should see "Cohort 1" in the "reportbuilder-table" "table"
-    And I should see "Type" in the "reportbuilder-table" "table"
+    Then I should see "Cohort 1" in the ".tool_mureport-table" "css_element"
+    And I should see "Type" in the ".tool_mureport-table" "css_element"
     And I should not see "Cohort management" in the "page-header" "region"
     When I am on course index
     And I follow "Cat 1"
     And I navigate to "Cohorts" in current page administration
-    Then I should see "Cohort 2" in the "reportbuilder-table" "table"
-    And I should see "Type" in the "reportbuilder-table" "table"
+    Then I should see "Cohort 2" in the ".tool_mureport-table" "css_element"
+    And I should see "Type" in the ".tool_mureport-table" "css_element"

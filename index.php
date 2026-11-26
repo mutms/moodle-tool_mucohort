@@ -54,6 +54,9 @@ if (!management::can_view_index($context)) {
 
 $currenturl = management::get_index_url($context);
 management::setup_index_page($currenturl, $context);
+$report = \tool_mucohort\mureport\system_report\cohorts::make_instance((int)$context->id);
+$report->require_access();
+$report->init_page($currenturl);
 
 $actions = new header_actions(get_string('management_actions', 'tool_mucohort'));
 $cancreate = false;
@@ -85,17 +88,6 @@ if ($actions->has_items()) {
 
 echo $OUTPUT->header();
 
-$report = \core_reportbuilder\system_report_factory::create(
-    \tool_mucohort\reportbuilder\local\systemreports\cohorts::class,
-    $context
-);
-echo $OUTPUT->render(new \tool_mulib\output\report_filter_bar($report, pinned: [
-    'cohort:name' => null,
-    'cohort:currentcontextonly' => null,
-    'cohort:type' => null,
-    'cohort:members' => null,
-]));
-echo $report->output();
-echo $OUTPUT->render(new \tool_mulib\output\report_pager($report));
+echo $OUTPUT->render(new \tool_mureport\output\report_full($report));
 
 echo $OUTPUT->footer();

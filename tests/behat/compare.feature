@@ -22,7 +22,7 @@ Feature: Compare cohort membership with other cohorts
     Given I change window size to "large"
     And I log in as "admin"
     And I visit "/admin/tool/mucohort/index.php"
-    And I click on "Target" "link" in the "reportbuilder-table" "table"
+    And I click on "Target" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
     And I click on "Cohort actions" "button"
     And I click on "Compare with cohorts" "link"
@@ -32,7 +32,7 @@ Feature: Compare cohort membership with other cohorts
     Then I should see "Missing (1)"
     And I should see "Shared (1)"
     And I should see "Extra (1)"
-    And I should see "User 3" in the "reportbuilder-table" "table"
+    And I should see "User 3" in the ".tool_mureport-table" "css_element"
 
     When I press "Add all missing"
     Then I should see "Users to be added to this cohort: 1" in the "dialog[open]" "css_element"
