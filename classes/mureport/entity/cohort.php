@@ -20,13 +20,16 @@ namespace tool_mucohort\mureport\entity;
 
 use tool_mureport\mureport\cell;
 use tool_mureport\mureport\column;
+use tool_mureport\mureport\customfields;
 use tool_mureport\mureport\entity;
 use tool_mureport\mureport\export_value;
 use tool_mureport\mureport\filter;
+use tool_mureport\mureport\row;
 use tool_mucohort\local\management;
 use tool_mucohort\local\type;
 use tool_mulib\local\sql;
 use core\lang_string;
+use core_customfield\field_controller;
 use core\url;
 use stdClass;
 
@@ -40,6 +43,12 @@ use stdClass;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cohort extends entity {
+    /** @var customfields|null */
+    private ?customfields $customfields = null;
+
+    /** @var bool rows are restricted to cohorts the user may view */
+    private bool $customfieldsmanaged = false;
+
     /** @var string cohort without members */
     public const MEMBERS_NONE = 'none';
     /** @var string cohort with suspended members only */
@@ -74,16 +83,23 @@ class cohort extends entity {
         if ($helperalias === "{$this->alias}_mc") {
             return new sql("LEFT JOIN {tool_mucohort} $helperalias ON $helperalias.cohortid = {$this->alias}.id");
         }
-        return parent::get_helper_join($helperalias);
+        return $this->get_customfields()->get_helper_join($helperalias) ?? parent::get_helper_join($helperalias);
     }
 
     #[\Override]
     public function get_column_names(): array {
-        return ['name', 'idnumber', 'category', 'type', 'visible', 'memberscount', 'timecreated', 'actions'];
+        return [
+            'name', 'idnumber', 'category', 'type', 'visible', 'memberscount', 'timecreated', 'actions',
+            ...$this->get_customfields()->get_column_names(),
+        ];
     }
 
     #[\Override]
     protected function define_columns(string $selector): array {
+        $customfields = $this->get_customfields()->define_columns($selector);
+        if ($customfields !== null) {
+            return $customfields;
+        }
         $alias = $this->alias;
         $column = match ($selector) {
             'name' => $this->define_name_column(),
@@ -127,11 +143,18 @@ class cohort extends entity {
 
     #[\Override]
     public function get_filter_names(): array {
-        return ['name', 'idnumber', 'category', 'type', 'visible', 'members'];
+        return [
+            'name', 'idnumber', 'category', 'type', 'visible', 'members',
+            ...$this->get_customfields()->get_filter_names(),
+        ];
     }
 
     #[\Override]
     protected function define_filters(string $selector): array {
+        $customfields = $this->get_customfields()->define_filters($selector);
+        if ($customfields !== null) {
+            return $customfields;
+        }
         $alias = $this->alias;
         $filter = match ($selector) {
             'name' => new filter\text($alias, 'name', new lang_string('name', 'core_cohort'), "$alias.name"),
@@ -157,6 +180,35 @@ class cohort extends entity {
             default => null,
         };
         return $filter ? [$filter] : [];
+    }
+
+    /**
+     * Cohort custom fields are not checked in each row,
+     * for reports with rows restricted to cohorts the user may view.
+     *
+     * @return self
+     */
+    public function set_customfields_managed(): self {
+        $this->customfieldsmanaged = true;
+        return $this;
+    }
+
+    /**
+     * Returns cohort custom fields.
+     *
+     * @return customfields
+     */
+    public function get_customfields(): customfields {
+        if ($this->customfields === null) {
+            $this->customfields = (new customfields($this, 'core_cohort', 'cohort'))
+                ->set_unrestricted(fn(field_controller $field): bool => $this->customfieldsmanaged
+                    || has_any_capability(['moodle/cohort:manage', 'moodle/cohort:view'], \core\context\system::instance()))
+                ->set_cell_visibility(function (field_controller $field, row $row): bool {
+                    $context = $row->get_context($this->alias);
+                    return $context && has_any_capability(['moodle/cohort:manage', 'moodle/cohort:view'], $context);
+                });
+        }
+        return $this->customfields;
     }
 
     /**

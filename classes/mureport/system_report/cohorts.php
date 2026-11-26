@@ -84,6 +84,7 @@ final class cohorts extends system_report {
             'cohort:type',
             'cohort:visible',
             'cohort:members',
+            'cohort:allcustomfields',
         ]);
         $this->set_multisearch_label(new lang_string('cohortsearch', 'tool_mucohort'));
         $this->set_default_sorting(['cohort:name' => 'asc']);
@@ -97,5 +98,8 @@ final class cohorts extends system_report {
             $this->add_context_restriction('cohort', $context);
         }
         $this->add_restriction(management::get_viewable_cohorts_sql((int)$USER->id, 'cohort'), ['cohort']);
+        if (has_any_capability(['moodle/cohort:manage', 'moodle/cohort:view'], $context)) {
+            $this->get_entity('cohort')->set_customfields_managed();
+        }
     }
 }

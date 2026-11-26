@@ -217,3 +217,30 @@ Feature: Management of standard cohorts
     And I navigate to "Cohorts" in current page administration
     Then I should see "Cohort 2" in the ".tool_mureport-table" "css_element"
     And I should see "Type" in the ".tool_mureport-table" "css_element"
+
+  Scenario: Category cohort manager may filter cohorts by custom fields
+    Given the following "custom field categories" exist:
+      | name  | component   | area   | itemid |
+      | Extra | core_cohort | cohort | 0      |
+    And the following "custom fields" exist:
+      | name   | category | type | shortname |
+      | Region | Extra    | text | region    |
+    And I change window size to "large"
+    And I log in as "manager1"
+    And I am on course index
+    And I follow "Cat 1"
+    And I navigate to "Cohort management" in current page administration
+    And I click on "Cohort 2" "link" in the ".tool_mureport-table" "css_element"
+    And I click on "Edit" "button"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Region | North |
+    And I click on "Update cohort" "button" in the "dialog[open]" "css_element"
+    And I am on course index
+    And I follow "Cat 1"
+    And I navigate to "Cohort management" in current page administration
+
+    When I set the "Region" mureport filter to "north"
+    Then the following should exist in the mureport:
+      | Name     | Category |
+      | Cohort 2 | Cat 1    |
+    And I should not see "Cohort 3" in the ".tool_mureport-table" "css_element"

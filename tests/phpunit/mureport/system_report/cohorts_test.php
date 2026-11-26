@@ -172,4 +172,37 @@ final class cohorts_test extends \advanced_testcase {
         $this->assertSame(['Alpha'], $members('active'));
         $this->assertSame(['Alpha'], $this->get_texts($this->get_rows($report, new request([], null, 0, null, 'a1')), 'cohort:name'));
     }
+
+    public function test_customfields(): void {
+        /** @var \core_customfield_generator $cfgenerator */
+        $cfgenerator = $this->getDataGenerator()->get_plugin_generator('core_customfield');
+        /** @var \tool_mureport_generator $mureportgenerator */
+        $mureportgenerator = $this->getDataGenerator()->get_plugin_generator('tool_mureport');
+        $cfcategory = $cfgenerator->create_category(['component' => 'core_cohort', 'area' => 'cohort']);
+        $field = $cfgenerator->create_field(['categoryid' => $cfcategory->get('id'), 'shortname' => 'region']);
+        $mureportgenerator->create_report_column(['report' => reports\cohorts::class, 'selector' => 'cohort:name']);
+        $mureportgenerator->create_report_column(['report' => reports\cohorts::class, 'selector' => 'cohort:customfield:region']);
+        $category = $this->getDataGenerator()->create_category();
+        $catcontext = \core\context\coursecat::instance($category->id);
+        $alpha = $this->getDataGenerator()->create_cohort(['name' => 'Alpha', 'contextid' => $catcontext->id]);
+        $beta = $this->getDataGenerator()->create_cohort(['name' => 'Beta', 'contextid' => $catcontext->id]);
+        $cfgenerator->add_instance_data($field, (int)$alpha->id, 'North');
+        $cfgenerator->add_instance_data($field, (int)$beta->id, 'South');
+
+        $region = fn(int $contextid, string $value): array => $this->get_texts($this->get_rows(
+            reports\cohorts::make_instance($contextid),
+            new request(['cohort:customfield:region' => ['value' => $value]])
+        ), 'cohort:name');
+        $this->setAdminUser();
+        $this->assertSame(['Beta'], $region((int)\core\context\system::instance()->id, 'south'));
+
+        $viewer = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/cohort:view', CAP_ALLOW, $roleid, \core\context\system::instance());
+        role_assign($roleid, $viewer->id, $catcontext->id);
+        $this->setUser($viewer);
+        $this->assertSame(['Beta'], $region((int)$catcontext->id, 'south'));
+        $rows = $this->get_rows(reports\cohorts::make_instance((int)$catcontext->id));
+        $this->assertSame(['North', 'South'], $this->get_texts($rows, 'cohort:customfield:region'));
+    }
 }
