@@ -89,7 +89,7 @@ class cohort extends entity {
     #[\Override]
     public function get_column_names(): array {
         return [
-            'name', 'idnumber', 'category', 'type', 'visible', 'memberscount', 'timecreated', 'actions',
+            'name', 'idnumber', 'id', 'category', 'type', 'visible', 'memberscount', 'timecreated', 'actions',
             ...$this->get_customfields()->get_column_names(),
         ];
     }
@@ -102,6 +102,7 @@ class cohort extends entity {
         }
         $alias = $this->alias;
         $column = match ($selector) {
+            'id' => $this->create_id_column(),
             'name' => $this->define_name_column(),
             'idnumber' => $this->create_column('idnumber', new lang_string('idnumber', 'core_cohort'), column::TYPE_TEXT)
                 ->add_field('idnumber', "$alias.idnumber")
@@ -144,7 +145,7 @@ class cohort extends entity {
     #[\Override]
     public function get_filter_names(): array {
         return [
-            'name', 'idnumber', 'category', 'type', 'visible', 'members',
+            'name', 'idnumber', 'id', 'category', 'type', 'visible', 'members',
             ...$this->get_customfields()->get_filter_names(),
         ];
     }
@@ -157,6 +158,7 @@ class cohort extends entity {
         }
         $alias = $this->alias;
         $filter = match ($selector) {
+            'id' => $this->create_id_filter(),
             'name' => new filter\text($alias, 'name', new lang_string('name', 'core_cohort'), "$alias.name"),
             'idnumber' => new filter\text($alias, 'idnumber', new lang_string('idnumber', 'core_cohort'), "$alias.idnumber"),
             'category' => (new filter\picker($alias, 'category', new lang_string('category'), "$alias.contextid"))

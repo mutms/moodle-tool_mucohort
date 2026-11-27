@@ -80,6 +80,7 @@ final class cohorts extends system_report {
         $this->set_default_filters([
             'cohort:name' => ['multisearch' => true],
             'cohort:idnumber' => ['multisearch' => true],
+            'cohort:id' => ['multisearch' => true],
             'cohort:category',
             'cohort:type',
             'cohort:visible',
