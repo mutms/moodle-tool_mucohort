@@ -18,12 +18,12 @@
 
 namespace tool_mucohort\local\wizard\rule_add;
 
-use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\info;
 use tool_mulib\muform\element\inforawhtml;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\element\wizardback;
+use tool_mulib\muform\element\wizardbuttons;
 use tool_mulib\muform\form;
 
 /**
@@ -46,9 +46,9 @@ final class check extends form {
         $this->add(new info('count', get_string('rule_matchcount', 'tool_mucohort'), (string)$extra['count']));
         $this->add(new info('draftinfo', '', get_string('rule_draftinfo', 'tool_mucohort')));
 
-        $this->add(new buttons('buttons'));
-        $this->add(new submit('submit', get_string('rule_add', 'tool_mucohort')), 'buttons');
-        $this->add(new wizardback(validate: false), 'buttons');
-        $this->add(new cancel(), 'buttons');
+        $this->add(new wizardbuttons());
+        $this->add(new submit('submit', get_string('rule_add', 'tool_mucohort')), wizardbuttons::NAME);
+        $this->add(new wizardback(validate: false), wizardbuttons::NAME);
+        $this->add(new cancel(), wizardbuttons::NAME);
     }
 }

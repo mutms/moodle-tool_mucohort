@@ -36,15 +36,20 @@ Feature: Draft rules of rule-based cohorts
     And "Approve rules" "button" should not exist
 
     When I press "Add include rule"
+    Then I should see "Step 1 of 3" in the ".muform-wizardbuttons" "css_element"
+    And "Back" "button" should not exist in the ".muform-wizardbuttons" "css_element"
+    And "Start again" "button" should not exist
     And I set the following muform fields:
       | Rule type | tool_mucohort:userfield |
     And I press "Continue"
+    And I should see "Step 2 of 3" in the ".muform-wizardbuttons" "css_element"
     And I set the following muform fields:
       | Field        | department     |
       | textoperator | startswith     |
       | textvalues   | Sales\nHR      |
     And I press "Continue"
-    Then I should see "Department starts with \"Sales\" or \"HR\""
+    Then I should see "Step 3 of 3" in the ".muform-wizardbuttons" "css_element"
+    And I should see "Department starts with \"Sales\" or \"HR\""
     And I should see "Users matching this rule"
     And I press "Add rule"
     And I should see "Draft rules are waiting for approval"
@@ -146,6 +151,7 @@ Feature: Draft rules of rule-based cohorts
     # Rules without settings skip the settings stage, the stepper keeps it greyed out.
     Then ".muform-wizard-stages .muform-stepper-item.skipped" "css_element" should exist
     And I should see "Check" in the ".muform-wizard-stages [aria-current='step']" "css_element"
+    And I should see "Step 2 of 2" in the ".muform-wizardbuttons" "css_element"
     And I press "Add rule"
     And I should see "User account is suspended"
     And I press "Discard draft rules"

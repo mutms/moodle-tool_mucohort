@@ -18,9 +18,9 @@
 
 namespace tool_mucohort\local\wizard\rule_add;
 
-use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\radiocards;
+use tool_mulib\muform\element\wizardbuttons;
 use tool_mulib\muform\element\wizardcontinue;
 use tool_mulib\muform\form;
 
@@ -39,8 +39,8 @@ final class type extends form {
         $type = new radiocards('type', get_string('rule_type', 'tool_mucohort'), $extra['types'], $extra['descriptions']);
         $this->add($type);
 
-        $this->add(new buttons('buttons'));
-        $this->add(new wizardcontinue(), 'buttons');
-        $this->add(new cancel(), 'buttons');
+        $this->add(new wizardbuttons());
+        $this->add(new wizardcontinue(), wizardbuttons::NAME);
+        $this->add(new cancel(), wizardbuttons::NAME);
     }
 }

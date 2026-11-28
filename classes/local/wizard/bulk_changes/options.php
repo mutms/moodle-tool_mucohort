@@ -20,7 +20,6 @@ namespace tool_mucohort\local\wizard\bulk_changes;
 
 use stdClass;
 use tool_mucohort\local\bulk_changes;
-use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\inforawhtml;
 use tool_mulib\muform\element\radiocards;
@@ -29,6 +28,7 @@ use tool_mulib\muform\element\select;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\element\textarea;
 use tool_mulib\muform\element\wizardback;
+use tool_mulib\muform\element\wizardbuttons;
 use tool_mulib\muform\form;
 
 /**
@@ -74,14 +74,14 @@ final class options extends form {
         }
 
         // The import button comes first so that Enter never skips the dry run of other options.
-        $this->add(new buttons('buttons'));
+        $this->add(new wizardbuttons());
         if ($check && bulk_changes::is_importable($check)) {
             $submit = get_string('bulkchanges_confirm', 'tool_mucohort', count($check->userids));
-            $this->add(new submit('submit', $submit), 'buttons');
+            $this->add(new submit('submit', $submit), wizardbuttons::NAME);
         }
-        $this->add(new reload('refresh', get_string('bulkchanges_refresh', 'tool_mucohort')), 'buttons');
-        $this->add(new wizardback(validate: false), 'buttons');
-        $this->add(new cancel(), 'buttons');
+        $this->add(new reload('refresh', get_string('bulkchanges_refresh', 'tool_mucohort')), wizardbuttons::NAME);
+        $this->add(new wizardback(validate: false), wizardbuttons::NAME);
+        $this->add(new cancel(), wizardbuttons::NAME);
     }
 
     /**

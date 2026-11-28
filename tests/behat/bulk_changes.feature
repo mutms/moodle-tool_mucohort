@@ -29,11 +29,15 @@ Feature: Bulk changes of cohort members and exceptions
       | csvtext | user1\nuser2\nUSER3\nnobody |
     And I press "Continue"
     Then I should see "Columns" in the ".muform-wizard-stages [aria-current='step']" "css_element"
+    And I should see "Step 2 of 3" in the ".muform-wizardbuttons" "css_element"
     # The source stage shows the read data, they cannot be changed any more.
     When I press "Back"
-    Then I should see "4 rows were read. Cancel the wizard to use different data."
+    Then I should see "4 rows were read. Use Start again to read different data."
     And I should see "USER3" in the "[data-muform-name='datapreview']" "css_element"
     And "textarea[name='csvtext']" "css_element" should not exist
+    When I press "Start again"
+    And I click on "Cancel" "button" in the ".modal-dialog" "css_element"
+    Then I should see "USER3" in the "[data-muform-name='datapreview']" "css_element"
     When I press "Continue"
     Then I should see "Columns" in the ".muform-wizard-stages [aria-current='step']" "css_element"
     And I press "Continue"
@@ -142,3 +146,39 @@ Feature: Bulk changes of cohort members and exceptions
       | Full name  | Exception |
       | User 3     | Blocked   |
     And I should not see "User 1" in the ".tool_mureport-table" "css_element"
+
+  Scenario: Admin starts bulk changes again with different data
+    Given I log in as "admin"
+    And I visit "/admin/tool/mucohort/index.php"
+    And I click on "Cohort 1" "link" in the ".tool_mureport-table" "css_element"
+    And I click on "Members" "link" in the ".secondary-navigation" "css_element"
+    And I click on "Cohort actions" "button"
+    And I click on "Bulk changes" "link"
+    Then I should see "Step 1 of 3" in the ".muform-wizardbuttons" "css_element"
+    And "Start again" "button" should not exist
+    And ".secondary-navigation" "css_element" should not exist
+    When I set the following muform fields:
+      | csvtext | user2\nnobody |
+    And I press "Continue"
+    And I press "Continue"
+    Then I should see "Ready: 1"
+    And I should see "User not found: 1"
+    When I click on "Users" "link" in the ".muform-wizard-stages" "css_element"
+    Then I should see "2 rows were read."
+    When I press "Start again"
+    And I click on "Yes" "button" in the ".modal-dialog" "css_element"
+    Then "textarea[name='csvtext']" "css_element" should exist
+    And I should see "Step 1 of 3" in the ".muform-wizardbuttons" "css_element"
+    When I set the following muform fields:
+      | csvtext | user2\nuser3 |
+    And I press "Continue"
+    And I press "Continue"
+    Then I should see "Ready: 2"
+    And I should not see "User not found"
+    When I press "Apply changes (2)"
+    Then I should see "Users processed: 2"
+    And the following should exist in the mureport:
+      | Full name  |
+      | User 1     |
+      | User 2     |
+      | User 3     |

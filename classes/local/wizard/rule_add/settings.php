@@ -18,9 +18,9 @@
 
 namespace tool_mucohort\local\wizard\rule_add;
 
-use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\wizardback;
+use tool_mulib\muform\element\wizardbuttons;
 use tool_mulib\muform\element\wizardcontinue;
 use tool_mulib\muform\form;
 
@@ -42,10 +42,10 @@ final class settings extends form {
 
         $rule->add_form_elements($this);
 
-        $this->add(new buttons('buttons'));
-        $this->add(new wizardcontinue(), 'buttons');
-        $this->add(new wizardback(), 'buttons');
-        $this->add(new cancel(), 'buttons');
+        $this->add(new wizardbuttons());
+        $this->add(new wizardcontinue(), wizardbuttons::NAME);
+        $this->add(new wizardback(), wizardbuttons::NAME);
+        $this->add(new cancel(), wizardbuttons::NAME);
     }
 
     #[\Override]
