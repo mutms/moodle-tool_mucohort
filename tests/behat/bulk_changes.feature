@@ -41,7 +41,7 @@ Feature: Bulk changes of cohort members and exceptions
     When I press "Continue"
     Then I should see "Columns" in the ".muform-wizard-stages [aria-current='step']" "css_element"
     And I press "Continue"
-    Then I should see "Changes"
+    Then I should see "Action and confirmation" in the ".muform-wizard-heading" "css_element"
     And the following muform fields match:
       | Users are identified by | username |
     And I should see "Ready: 2"

@@ -81,6 +81,14 @@ final class wizard extends \tool_mulib\muform\wizard_page {
     }
 
     #[\Override]
+    protected function get_stage_descriptions(): array {
+        return [
+            'settings' => get_string('rule_settings_desc', 'tool_mucohort'),
+            'check' => get_string('rule_check_desc', 'tool_mucohort'),
+        ];
+    }
+
+    #[\Override]
     protected function get_page_url(): url {
         return new url('/admin/tool/mucohort/management/rule_add.php', ['id' => $this->cohort->get_id(), 'kind' => $this->kind]);
     }
