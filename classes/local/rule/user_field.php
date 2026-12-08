@@ -209,7 +209,8 @@ abstract class user_field extends base {
                 throw new broken_rules_exception('error_rule_invalidconfig');
             }
             return match ($operator) {
-                'before' => new sql("u.$field < ?", [$values[0]]),
+                // Zero means never, use the never operator for that.
+                'before' => new sql("(u.$field > 0 AND u.$field < ?)", [$values[0]]),
                 'after' => new sql("u.$field >= ?", [$values[0]]),
                 'lastdays' => new sql("u.$field >= ?", [time() - $values[0] * DAYSECS]),
             };

@@ -161,7 +161,8 @@ final class user_field_test extends \advanced_testcase {
         $this->assertSame([(int)$user1->id], $this->match(base::KIND_INCLUDE, ['field' => 'lastaccess', 'operator' => 'never', 'values' => []]));
         $this->assertSame([(int)$user3->id], $this->match(base::KIND_INCLUDE, ['field' => 'lastaccess', 'operator' => 'lastdays', 'values' => [30]]));
         $config = ['field' => 'lastaccess', 'operator' => 'before', 'values' => [$now - DAYSECS * 30]];
-        $this->assertSame([(int)$user1->id, (int)$user2->id], $this->match(base::KIND_INCLUDE, $config));
+        $this->assertSame([(int)$user2->id], $this->match(base::KIND_INCLUDE, $config));
+        $this->assertSame([(int)$user2->id], $this->match(base::KIND_EXCLUDE, $config));
         $this->assertSame([(int)$user3->id], $this->match(base::KIND_EXCLUDE, ['field' => 'lastaccess', 'operator' => 'after', 'values' => [$now - DAYSECS * 30]]));
 
         $this->assertSame(
