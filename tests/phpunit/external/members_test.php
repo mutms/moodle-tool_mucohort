@@ -161,5 +161,22 @@ final class members_test extends \advanced_testcase {
         } catch (\core\exception\required_capability_exception $e) {
             $this->assertSame(get_capability_string('tool/mucohort:managemembers'), $e->a);
         }
+
+        // Changes reveal membership, managing requires viewing of members.
+        $syscontext = \core\context\system::instance();
+        $manager = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/mucohort:managemembers', CAP_ALLOW, $roleid, $syscontext);
+        role_assign($roleid, $manager->id, $syscontext);
+        $this->setUser($manager);
+        try {
+            add_members::execute($cohort->get_id(), [$user2->id]);
+            $this->fail('Exception expected');
+        } catch (\core\exception\required_capability_exception $e) {
+            $this->assertSame(get_capability_string('tool/mucohort:managemembers'), $e->a);
+        }
+        assign_capability('tool/mucohort:viewmembers', CAP_ALLOW, $roleid, $syscontext);
+        $result = add_members::execute($cohort->get_id(), [$user2->id]);
+        $this->assertSame(['already'], array_column($result, 'result'));
     }
 }

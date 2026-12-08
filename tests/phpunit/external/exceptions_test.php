@@ -113,6 +113,23 @@ final class exceptions_test extends \advanced_testcase {
         $this->assertNull(exception::get_record(base::fetch($cohort->get_id()), (int)$user1->id));
         // Membership is not changed.
         $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $user1->id]));
+
+        // Changes reveal membership, managing requires viewing of members.
+        $syscontext = \core\context\system::instance();
+        $manager = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/mucohort:manageexceptions', CAP_ALLOW, $roleid, $syscontext);
+        role_assign($roleid, $manager->id, $syscontext);
+        $this->setUser($manager);
+        try {
+            remove_exceptions::execute($cohort->get_id(), [$user2->id]);
+            $this->fail('Exception expected');
+        } catch (\core\exception\required_capability_exception $e) {
+            $this->assertSame(get_capability_string('tool/mucohort:manageexceptions'), $e->a);
+        }
+        assign_capability('tool/mucohort:viewmembers', CAP_ALLOW, $roleid, $syscontext);
+        $result = remove_exceptions::execute($cohort->get_id(), [$user2->id]);
+        $this->assertSame(['ok'], array_column($result, 'result'));
     }
 
     public function test_unsupported(): void {

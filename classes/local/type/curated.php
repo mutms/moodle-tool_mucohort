@@ -209,6 +209,10 @@ final class curated extends advanced {
 
     #[\Override]
     public function can_manage_members(): bool {
+        // Changes reveal membership, so they require viewing of members.
+        if (!$this->can_view_members()) {
+            return false;
+        }
         if (has_capability('tool/mucohort:managemembers', $this->get_context())) {
             return true;
         }

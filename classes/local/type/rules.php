@@ -457,6 +457,10 @@ final class rules extends advanced {
 
     #[\Override]
     public function can_manage_exceptions(): bool {
+        // Changes reveal membership, so they require viewing of members.
+        if (!$this->can_view_members()) {
+            return false;
+        }
         if (has_capability('tool/mucohort:manageexceptions', $this->get_context())) {
             return true;
         }
