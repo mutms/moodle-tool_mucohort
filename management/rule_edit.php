@@ -65,6 +65,9 @@ if (!$current) {
 }
 $currenthash = ruleset::get_rule_hash($current);
 $rule = $cohort->get_rule_instance($current);
+if (!$rule->can_edit()) {
+    throw new \core\exception\moodle_exception('nopermissions', 'error', '', get_string('rule_update', 'tool_mucohort'));
+}
 
 $data = $rule->get_form_data($current['config']) + ['hash' => $currenthash];
 $form = new rule_edit($currenturl, $data, ['rule' => $rule, 'currenthash' => $currenthash]);

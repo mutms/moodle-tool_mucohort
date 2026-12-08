@@ -164,6 +164,12 @@ abstract class extdb extends base {
     }
 
     #[\Override]
+    public function can_edit(): bool {
+        $context = \core\context::instance_by_id((int)$this->cohort->contextid);
+        return has_capability('tool/mucohort:manageextdb', $context);
+    }
+
+    #[\Override]
     public function add_form_elements(form $form): void {
         $current = (int)($form->get_current_data()['queryid'] ?? 0);
         $source = new \tool_mucohort\muform\autocomplete\rule_queryid(

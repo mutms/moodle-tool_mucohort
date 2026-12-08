@@ -225,4 +225,32 @@ final class extdb_test extends \advanced_testcase {
         $this->assertSame('External database query does not exist: -1', $problems[$uuid]);
         $this->assertSame('Missing external database query (-1)', $cohort->get_rule_description($ruleset->get_rule($uuid)));
     }
+
+    public function test_can_edit(): void {
+        $syscontext = \core\context\system::instance();
+        $user = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/mucohort:manage', CAP_ALLOW, $roleid, $syscontext->id);
+        role_assign($roleid, $user->id, $syscontext->id);
+
+        $this->create_query('SELECT 1 AS userid');
+        $this->setAdminUser();
+        $cohort = rules::create((object)['contextid' => $syscontext->id, 'name' => 'Ext']);
+        $classname = $cohort->get_rule_types()->get_class(base::KIND_INCLUDE, 'tool_mucohort:extdb');
+        $rule = new $classname($cohort->get_cohort(), $cohort->get_mucohort());
+        $this->assertTrue($rule->can_edit());
+        $wizard = new \tool_mucohort\local\wizard\rule_add\wizard($cohort->get_id(), base::KIND_INCLUDE);
+        $classes = (new \ReflectionProperty($wizard, 'classes'))->getValue($wizard);
+        $this->assertArrayHasKey('tool_mucohort:extdb', $classes);
+
+        $this->setUser($user);
+        $this->assertFalse($rule->can_edit());
+        $wizard = new \tool_mucohort\local\wizard\rule_add\wizard($cohort->get_id(), base::KIND_INCLUDE);
+        $classes = (new \ReflectionProperty($wizard, 'classes'))->getValue($wizard);
+        $this->assertArrayNotHasKey('tool_mucohort:extdb', $classes);
+        $this->assertArrayHasKey('tool_mucohort:allusers', $classes);
+
+        assign_capability('tool/mucohort:manageextdb', CAP_ALLOW, $roleid, $syscontext->id);
+        $this->assertTrue($rule->can_edit());
+    }
 }

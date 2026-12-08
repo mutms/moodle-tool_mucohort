@@ -63,7 +63,10 @@ final class wizard extends \tool_mulib\muform\wizard_page {
             throw new \invalid_parameter_exception('Invalid rule kind');
         }
         $this->cohort = $cohort;
-        $this->classes = $cohort->get_rule_types()->get_classes($kind);
+        $this->classes = array_filter(
+            $cohort->get_rule_types()->get_classes($kind),
+            fn($classname) => (new $classname($cohort->get_cohort(), $cohort->get_mucohort()))->can_edit()
+        );
     }
 
     #[\Override]

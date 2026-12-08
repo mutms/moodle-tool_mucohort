@@ -201,6 +201,29 @@ Feature: Management of standard cohorts
     And "Add members" "button" should not exist
     And "Edit" "button" should not exist
 
+  Scenario: Member manager without cohort view permission sees only members of standard cohort
+    Given the following "users" exist:
+      | username  | firstname | lastname | email                 |
+      | assigner1 | Member    | Assigner | assigner1@example.com |
+    And the following "roles" exist:
+      | name            | shortname |
+      | Member assigner | massigner |
+    And the following "permission overrides" exist:
+      | capability           | permission | role      | contextlevel | reference |
+      | moodle/cohort:assign | Allow      | massigner | Category     | CAT1      |
+    And the following "role assigns" exist:
+      | user      | role      | contextlevel | reference |
+      | assigner1 | massigner | Category     | CAT1      |
+    And I log in as "assigner1"
+    When I am on the "CH2" "tool_mucohort > cohort members" page
+    Then the following should exist in the mureport:
+      | Full name  |
+      | User 1     |
+    And "Add members" "button" should exist
+    And "Members" "link" should exist in the ".secondary-navigation" "css_element"
+    And "Overview" "link" should not exist in the ".secondary-navigation" "css_element"
+    And "Usage" "link" should not exist in the ".secondary-navigation" "css_element"
+
   Scenario: Core cohort pages redirect to new management when takeover enabled
     Given the following config values are set as admin:
       | takeover | 1 | tool_mucohort |

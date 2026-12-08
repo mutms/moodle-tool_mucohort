@@ -120,6 +120,17 @@ abstract class base {
     abstract public static function get_type_description(): string;
 
     /**
+     * May the current user add rules of this type or change their settings?
+     *
+     * Users who may manage rules can always delete any rule.
+     *
+     * @return bool
+     */
+    public function can_edit(): bool {
+        return true;
+    }
+
+    /**
      * Does the rule type have any settings?
      *
      * @return bool

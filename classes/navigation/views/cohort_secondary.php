@@ -50,10 +50,10 @@ final class cohort_secondary extends \core\navigation\views\secondary {
 
         $cohort = $this->cohort;
 
-        $url = new url('/admin/tool/mucohort/cohort.php', ['id' => $cohort->get_id()]);
-        $this->add(get_string('tab_overview', 'tool_mucohort'), $url, \navigation_node::TYPE_SETTING, null, 'cohort_overview');
-
         if ($cohort->can_view()) {
+            $url = new url('/admin/tool/mucohort/cohort.php', ['id' => $cohort->get_id()]);
+            $this->add(get_string('tab_overview', 'tool_mucohort'), $url, \navigation_node::TYPE_SETTING, null, 'cohort_overview');
+
             $url = new url('/admin/tool/mucohort/cohort_usage.php', ['id' => $cohort->get_id()]);
             $this->add(get_string('tab_usage', 'tool_mucohort'), $url, \navigation_node::TYPE_SETTING, null, 'cohort_usage');
         }
