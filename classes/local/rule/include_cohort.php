@@ -55,6 +55,11 @@ final class include_cohort extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('core_cohort', 'cohort', $config['cohortids'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         global $DB;
 

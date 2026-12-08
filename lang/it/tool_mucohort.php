@@ -478,6 +478,7 @@ $string['usage_enrolself'] = 'Metodi di iscrizione spontanea riservati ai membri
 $string['usage_hidden'] = 'Non visibili all\'utente corrente: {$a}';
 $string['usage_info'] = 'Punti in cui viene usato questo gruppo globale. I plugin che non segnalano l\'utilizzo dei gruppi globali non sono inclusi.';
 $string['usage_none'] = 'Non è stato trovato alcun utilizzo di questo gruppo globale.';
+$string['usage_rules'] = 'Gruppi globali avanzati: Regole attive';
 $string['usage_users'] = 'Utenti: {$a}';
 $string['visible_hidden'] = 'Nascosto';
 $string['visible_hidden_desc'] = 'Consigliato. Il gruppo globale può essere usato solo dagli utenti autorizzati a visualizzare i gruppi globali nel suo contesto e, per i gruppi globali avanzati, anche dagli utenti con l\'autorizzazione Usare il gruppo globale.';

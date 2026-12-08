@@ -108,5 +108,27 @@ function xmldb_tool_mucohort_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026120753, 'tool', 'mucohort');
     }
 
+    if ($oldversion < 2026120853) {
+        $table = new xmldb_table('tool_mucohort_rule_ref');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('mucohortid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('component', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('type', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('itemid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('mucohortid', XMLDB_KEY_FOREIGN, ['mucohortid'], 'tool_mucohort', ['id']);
+        $table->add_index('component-type-itemid-mucohortid', XMLDB_INDEX_UNIQUE, ['component', 'type', 'itemid', 'mucohortid']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $mucohortids = $DB->get_fieldset_select('tool_mucohort_rules', 'mucohortid', 'rulesjson IS NOT NULL');
+        foreach ($mucohortids as $mucohortid) {
+            \tool_mucohort\local\rule_reference::update((int)$mucohortid);
+        }
+
+        upgrade_plugin_savepoint(true, 2026120853, 'tool', 'mucohort');
+    }
+
     return true;
 }

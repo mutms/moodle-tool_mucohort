@@ -60,6 +60,11 @@ final class exclude_course_enrolment extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('core_course', 'course', $config['courseid'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         global $DB;
 

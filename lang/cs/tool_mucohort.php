@@ -478,6 +478,7 @@ $string['usage_enrolself'] = 'Metody zápisu sebe sama omezené na členy globá
 $string['usage_hidden'] = 'Pro vás neviditelné: {$a}';
 $string['usage_info'] = 'Místa, kde se tato globální skupina používá. Pluginy, které použití globálních skupin nehlásí, nejsou zahrnuty.';
 $string['usage_none'] = 'Nebylo nalezeno žádné použití této globální skupiny.';
+$string['usage_rules'] = 'Rozšířené globální skupiny: Aktivní pravidla';
 $string['usage_users'] = 'Uživatelé: {$a}';
 $string['visible_hidden'] = 'Skrytá';
 $string['visible_hidden_desc'] = 'Doporučeno. Globální skupinu mohou použít jen uživatelé, kteří smějí zobrazit globální skupiny v jejím kontextu, pokročilé globální skupiny také uživatelé s oprávněním Použít globální skupinu.';

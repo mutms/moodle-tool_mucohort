@@ -55,6 +55,11 @@ final class exclude_program_completion extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('tool_muprog', 'program', $config['programid'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         global $DB;
 

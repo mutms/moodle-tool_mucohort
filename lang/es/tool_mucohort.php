@@ -482,6 +482,7 @@ $string['usage_enrolself'] = 'Métodos de auto-matriculación restringidos a los
 $string['usage_hidden'] = 'No visibles para usted: {$a}';
 $string['usage_info'] = 'Lugares en los que se usa esta cohorte. No se incluyen los plugins que no informan del uso de cohortes.';
 $string['usage_none'] = 'No se ha encontrado ningún uso de esta cohorte.';
+$string['usage_rules'] = 'Cohortes avanzadas: Reglas activas';
 $string['usage_users'] = 'Usuarios: {$a}';
 $string['visible_hidden'] = 'Oculta';
 $string['visible_hidden_desc'] = 'Recomendado. Solo pueden usar la cohorte los usuarios autorizados a ver cohortes en su contexto y, en las cohortes avanzadas, también los usuarios con el permiso Usar la cohorte.';

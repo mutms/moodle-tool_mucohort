@@ -273,26 +273,6 @@ final class extdb_source {
     }
 
     /**
-     * Returns queries used in active or draft rules of all cohorts.
-     *
-     * @return int[]
-     */
-    public static function get_used_queryids(): array {
-        global $DB;
-
-        $result = [];
-        $select = 'rulesjson IS NOT NULL OR pendingrulesjson IS NOT NULL';
-        $rs = $DB->get_recordset_select('tool_mucohort_rules', $select, null, 'id ASC', 'id, rulesjson, pendingrulesjson');
-        foreach ($rs as $record) {
-            foreach (self::get_rule_queryids([$record->rulesjson, $record->pendingrulesjson]) as $queryid) {
-                $result[$queryid] = $queryid;
-            }
-        }
-        $rs->close();
-        return array_values($result);
-    }
-
-    /**
      * Returns queries used in rules.
      *
      * @param array $jsons rules JSON strings or nulls

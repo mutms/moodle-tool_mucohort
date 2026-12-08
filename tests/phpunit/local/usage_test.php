@@ -22,6 +22,9 @@ namespace tool_mucohort\phpunit\local;
 
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
+use tool_mucohort\local\type\rules;
+use tool_mucohort\local\rule\base as rule;
+use tool_mucohort\local\ruleset;
 use tool_mucohort\local\usage;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -78,6 +81,15 @@ final class usage_test extends \advanced_testcase {
             'candidatecohortid' => $record->id,
         ]);
 
+        // Only approved rules count.
+        $rules = rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Rules 1']);
+        $ruleset = new ruleset();
+        $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:cohort', ['cohortids' => [(int)$record->id]]);
+        $rules->set_pending_ruleset($ruleset);
+        $rules->approve_draft(sha1($rules->get_rules_record()->pendingrulesjson));
+        $draft = rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Rules 2']);
+        $draft->set_pending_ruleset($ruleset);
+
         $course1 = $this->getDataGenerator()->create_course(['fullname' => 'Course 1']);
         $course2 = $this->getDataGenerator()->create_course(['fullname' => 'Course 2']);
         $studentrole = $DB->get_record('role', ['shortname' => 'student'], '*', MUST_EXIST);
@@ -125,6 +137,7 @@ final class usage_test extends \advanced_testcase {
         $expected = [
             get_string('usage_badges', 'tool_mucohort') => ['Badge 1|url||visible'],
             get_string('usage_candidate', 'tool_mucohort') => ['Curated 1|url||visible'],
+            get_string('usage_rules', 'tool_mucohort') => ['Rules 1|url||visible'],
             get_string('usage_cohortroles', 'tool_mucohort') => [$student . '|url|Users: 1|visible'],
             get_string('usage_enrolcohort', 'tool_mucohort') => [
                 'Course 1|url|' . $student . '|visible',

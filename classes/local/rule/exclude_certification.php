@@ -55,6 +55,11 @@ final class exclude_certification extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('tool_mucertify', 'certification', $config['certificationid'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         global $DB;
 

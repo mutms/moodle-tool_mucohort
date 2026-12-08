@@ -51,6 +51,7 @@ final class usage {
     public static function callback_cohort_usage(cohort_usage $hook): void {
         $cohort = $hook->get_cohort();
         self::add_candidate_usage($hook, $cohort);
+        self::add_rules_usage($hook, $cohort);
         self::add_enrol_usage($hook, $cohort);
         self::add_badge_usage($hook, $cohort);
         self::add_cohortroles_usage($hook, $cohort);
@@ -73,6 +74,27 @@ final class usage {
               ORDER BY c.name ASC, c.id ASC";
         $section = get_string('usage_candidate', 'tool_mucohort');
         foreach ($DB->get_records_sql($sql, [$cohort->id]) as $record) {
+            $url = management::get_cohort_url($record);
+            $hook->add_item($section, self::format_name($record->name), $url, null, $url !== null);
+        }
+    }
+
+    /**
+     * Rule-based cohorts using the cohort in active rules.
+     *
+     * @param cohort_usage $hook
+     * @param stdClass $cohort
+     */
+    private static function add_rules_usage(cohort_usage $hook, stdClass $cohort): void {
+        global $DB;
+
+        $cohortids = rule_reference::get_cohortids('core_cohort', 'cohort', (int)$cohort->id);
+        if (!$cohortids) {
+            return;
+        }
+        $section = get_string('usage_rules', 'tool_mucohort');
+        $records = $DB->get_records_list('cohort', 'id', $cohortids, 'name ASC, id ASC');
+        foreach ($records as $record) {
             $url = management::get_cohort_url($record);
             $hook->add_item($section, self::format_name($record->name), $url, null, $url !== null);
         }

@@ -482,6 +482,7 @@ $string['usage_enrolself'] = 'Métodos de autoinscrição restritos a membros do
 $string['usage_hidden'] = 'Não visíveis para si: {$a}';
 $string['usage_info'] = 'Locais onde este grupo global é utilizado. Os módulos que não comunicam a utilização de grupos globais não estão incluídos.';
 $string['usage_none'] = 'Não foi encontrada nenhuma utilização deste grupo global.';
+$string['usage_rules'] = 'Grupos globais avançados: Regras ativas';
 $string['usage_users'] = 'Utilizadores: {$a}';
 $string['visible_hidden'] = 'Oculto';
 $string['visible_hidden_desc'] = 'Recomendado. O grupo global só pode ser utilizado por utilizadores autorizados a ver grupos globais no seu contexto e, nos grupos globais avançados, também por utilizadores com a permissão Utilizar o grupo global.';

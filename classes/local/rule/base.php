@@ -194,6 +194,36 @@ abstract class base {
     }
 
     /**
+     * Returns records referenced by the rule, they are tracked for active rules only.
+     *
+     * Must not throw exceptions for invalid configuration, references of missing records are returned too.
+     *
+     * @param array $config rule configuration
+     * @return array list of ['component' => string, 'type' => string, 'itemid' => int]
+     */
+    public function get_references(array $config): array {
+        return [];
+    }
+
+    /**
+     * Create references of records used by rule.
+     *
+     * @param string $component component of referenced records, for example core_cohort
+     * @param string $type type of referenced records, for example cohort
+     * @param mixed $ids configured id or list of ids, invalid values are ignored
+     * @return array list of ['component' => string, 'type' => string, 'itemid' => int]
+     */
+    final protected static function create_references(string $component, string $type, mixed $ids): array {
+        $result = [];
+        foreach ((is_array($ids) ? $ids : [$ids]) as $id) {
+            if (is_int($id) && $id > 0) {
+                $result[$id] = ['component' => $component, 'type' => $type, 'itemid' => $id];
+            }
+        }
+        return array_values($result);
+    }
+
+    /**
      * Validate configured ids of records used by rule, such as cohorts or courses.
      *
      * @param mixed $ids

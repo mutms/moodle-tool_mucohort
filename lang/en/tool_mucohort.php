@@ -478,6 +478,7 @@ $string['usage_enrolself'] = 'Self enrolment methods restricted to cohort member
 $string['usage_hidden'] = 'Not visible to you: {$a}';
 $string['usage_info'] = 'Places where this cohort is used. Plugins that do not report the usage of cohorts are not included.';
 $string['usage_none'] = 'No usage of this cohort was found.';
+$string['usage_rules'] = 'Advanced cohorts: Active rules';
 $string['usage_users'] = 'Users: {$a}';
 $string['visible_hidden'] = 'Hidden';
 $string['visible_hidden_desc'] = 'Recommended. Only users who may view cohorts in this category or have the Use cohort permission may use it.';

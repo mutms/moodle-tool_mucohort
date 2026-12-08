@@ -56,6 +56,11 @@ final class exclude_cohort extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('core_cohort', 'cohort', $config['cohortid'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         $cohortid = $config['cohortid'] ?? null;
         $cohortids = self::validate_record_ids(is_int($cohortid) ? [$cohortid] : null, 'cohort', 'error_rule_cohortmissing');

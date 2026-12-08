@@ -55,6 +55,11 @@ final class include_course_completion extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('core_course', 'course', $config['courseids'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         global $DB;
 

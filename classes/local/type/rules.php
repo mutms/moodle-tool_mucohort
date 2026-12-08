@@ -111,6 +111,7 @@ final class rules extends advanced {
         $DB->delete_records('tool_mucohort_sync', ['mucohortid' => $mucohortid]);
         $DB->delete_records('tool_mucohort_rules', ['mucohortid' => $mucohortid]);
         \tool_mucohort\local\profilefield_util::update_references($mucohortid);
+        \tool_mucohort\local\rule_reference::delete($mucohortid);
         // Exceptions are supported in rule-based cohorts only.
         $DB->delete_records('tool_mucohort_exception', ['mucohortid' => $mucohortid]);
     }
@@ -437,6 +438,7 @@ final class rules extends advanced {
         $DB->update_record('tool_mucohort_rules', $update);
         $this->rules = null;
         \tool_mucohort\local\profilefield_util::update_references((int)$this->mucohort->id);
+        \tool_mucohort\local\rule_reference::update((int)$this->mucohort->id);
         \tool_mucohort\event\rules_approved::create_from_cohort($this)->trigger();
         $this->update_schedule();
     }

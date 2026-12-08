@@ -89,7 +89,8 @@ EOT;
 
     #[\Override]
     public static function is_query_used(int $queryid): bool {
-        return in_array($queryid, extdb_source::get_used_queryids(), true);
+        // Draft rules do not count, they become broken if the query is deleted before approval.
+        return (bool)rule_reference::get_cohortids('tool_mulib', 'extdb_query', $queryid);
     }
 
     /**

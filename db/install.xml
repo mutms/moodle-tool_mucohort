@@ -122,6 +122,22 @@
         <INDEX NAME="synconlogin" UNIQUE="false" FIELDS="synconlogin" COMMENT="Fast lookup on login, only few cohorts have it enabled"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="tool_mucohort_rule_ref" COMMENT="Records referenced by active rules of rule-based cohorts, rebuilt when rules are approved; draft rules are not included">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="mucohortid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="component" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Component of referenced record, for example core_cohort or tool_muprog"/>
+        <FIELD NAME="type" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Type of referenced record within the component, for example cohort or program"/>
+        <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Id of referenced record, it may not exist any more"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="mucohortid" TYPE="foreign" FIELDS="mucohortid" REFTABLE="tool_mucohort" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="component-type-itemid-mucohortid" UNIQUE="true" FIELDS="component, type, itemid, mucohortid" COMMENT="Lookup of cohorts using a record, each record is listed once per cohort"/>
+      </INDEXES>
+    </TABLE>
     <TABLE NAME="tool_mucohort_sync" COMMENT="History of all sync runs of rule-based cohorts for tracking duration and changes over time, purged after configurable retention period">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>

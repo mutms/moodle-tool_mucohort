@@ -482,6 +482,7 @@ $string['usage_enrolself'] = 'Méthodes d’auto-inscription réservées aux mem
 $string['usage_hidden'] = 'Non visibles pour vous : {$a}';
 $string['usage_info'] = 'Endroits où cette cohorte est utilisée. Les plugins qui ne signalent pas l’utilisation des cohortes ne sont pas inclus.';
 $string['usage_none'] = 'Aucune utilisation de cette cohorte n’a été trouvée.';
+$string['usage_rules'] = 'Cohortes avancées : Règles actives';
 $string['usage_users'] = 'Utilisateurs : {$a}';
 $string['visible_hidden'] = 'Cachée';
 $string['visible_hidden_desc'] = 'Recommandé. La cohorte ne peut être utilisée que par les utilisateurs autorisés à voir les cohortes dans son contexte et, pour les cohortes avancées, par les utilisateurs ayant la permission Utiliser la cohorte.';

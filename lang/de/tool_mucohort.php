@@ -482,6 +482,7 @@ $string['usage_enrolself'] = 'Selbsteinschreibungen, die auf Mitglieder globaler
 $string['usage_hidden'] = 'Für Sie nicht sichtbar: {$a}';
 $string['usage_info'] = 'Orte, an denen diese globale Gruppe verwendet wird. Plugins, die die Verwendung globaler Gruppen nicht melden, sind nicht berücksichtigt.';
 $string['usage_none'] = 'Es wurde keine Verwendung dieser globalen Gruppe gefunden.';
+$string['usage_rules'] = 'Erweiterte globale Gruppen: Aktive Regeln';
 $string['usage_users'] = 'Nutzer/innen: {$a}';
 $string['visible_hidden'] = 'Verborgen';
 $string['visible_hidden_desc'] = 'Empfohlen. Die globale Gruppe kann nur von Personen verwendet werden, die globale Gruppen in ihrem Kontext sehen dürfen, erweiterte globale Gruppen auch von Personen mit dem Recht Globale Gruppe verwenden.';

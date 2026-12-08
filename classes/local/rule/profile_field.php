@@ -94,6 +94,11 @@ abstract class profile_field extends base {
     }
 
     #[\Override]
+    public function get_references(array $config): array {
+        return self::create_references('core_user', 'profilefield', $config['fieldid'] ?? null);
+    }
+
+    #[\Override]
     public function get_sql(array $config, ?int $userid): sql {
         $handler = self::get_handler($config);
         $condition = $handler->get_sql($config['operator'], $config['values']);
