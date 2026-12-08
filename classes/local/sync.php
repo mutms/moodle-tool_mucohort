@@ -222,38 +222,55 @@ final class sync {
     /**
      * Execute queued sync.
      *
+     * The sync record is read only after the lock is acquired, so that one sync
+     * is never processed twice. Only one sync of a cohort may be queued or running,
+     * the lock holder is processing this sync or cleaning up an interrupted one.
+     * If the cohort is locked an exception is thrown, the adhoc task is then retried
+     * later and skips the sync if it was processed meanwhile.
+     *
      * @param int $syncid
      * @param \progress_trace $trace
      */
     public static function execute(int $syncid, \progress_trace $trace): void {
         global $DB;
 
-        $sync = $DB->get_record('tool_mucohort_sync', ['id' => $syncid]);
-        if (!$sync || (int)$sync->status !== self::STATUS_QUEUED) {
-            $trace->output('Sync ' . $syncid . ' is not queued, skipping');
-            return;
-        }
-
-        $cohortid = $DB->get_field('tool_mucohort', 'cohortid', ['id' => $sync->mucohortid]);
-        $cohort = $cohortid ? base::fetch((int)$cohortid, IGNORE_MISSING) : null;
-        if (!($cohort instanceof rules)) {
-            self::finish($sync, self::STATUS_FAILED, get_string('sync_error_cohort', 'tool_mucohort'));
+        $mucohortid = $DB->get_field('tool_mucohort_sync', 'mucohortid', ['id' => $syncid]);
+        if (!$mucohortid) {
+            $trace->output('Sync ' . $syncid . ' does not exist, skipping');
             return;
         }
 
         $lockfactory = \core\lock\lock_config::get_lock_factory('tool_mucohort_sync');
-        $lock = $lockfactory->get_lock('cohort_' . $sync->mucohortid, 0);
+        $lock = $lockfactory->get_lock('cohort_' . $mucohortid, 0);
         if (!$lock) {
-            self::finish($sync, self::STATUS_FAILED, get_string('sync_error_locked', 'tool_mucohort'));
-            return;
+            throw new \core\exception\moodle_exception('sync_error_locked', 'tool_mucohort');
         }
 
+        $cohort = null;
         try {
+            $sync = $DB->get_record('tool_mucohort_sync', ['id' => $syncid]);
+            if (!$sync || (int)$sync->status !== self::STATUS_QUEUED) {
+                $trace->output('Sync ' . $syncid . ' is not queued, skipping');
+                return;
+            }
+            $cohortid = $DB->get_field('tool_mucohort', 'cohortid', ['id' => $sync->mucohortid]);
+            $cohort = $cohortid ? base::fetch((int)$cohortid, IGNORE_MISSING) : null;
+            if (!($cohort instanceof rules)) {
+                self::finish($sync, self::STATUS_FAILED, get_string('sync_error_cohort', 'tool_mucohort'));
+                return;
+            }
+
             $sync->status = self::STATUS_RUNNING;
             $sync->timestarted = time();
             $DB->update_record('tool_mucohort_sync', $sync);
             $trace->output('Synchronising cohort ' . $cohort->get_id() . ': ' . $cohort->get_cohort()->name);
-            self::process($cohort, $sync, $trace);
+            try {
+                self::process($cohort, $sync, $trace);
+            } catch (\Throwable $ex) {
+                // Unexpected problem, the sync must not stay running.
+                self::finish($sync, self::STATUS_FAILED, $ex->getMessage());
+                throw $ex;
+            }
         } finally {
             $lock->release();
         }

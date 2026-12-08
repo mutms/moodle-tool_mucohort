@@ -236,6 +236,128 @@ final class sync_test extends \advanced_testcase {
             sync::STATUS_FAILED, sync::STATUS_BROKEN, sync::STATUS_CANCELLED, sync::STATUS_REJECTED], array_keys(sync::get_statuses()));
     }
 
+    public function test_locked(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        $ruleset = new ruleset();
+        $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:allusers', []);
+        $cohort = $this->create_cohort($ruleset);
+        $sync = sync::queue($cohort);
+
+        // Another process holds the lock, the sync stays queued and the adhoc task is retried later.
+        global $CFG;
+        $busy = new class ('tool_mucohort_sync') implements \core\lock\lock_factory {
+            #[\Override]
+            public function __construct($type) {
+            }
+
+            #[\Override]
+            public function supports_timeout() {
+                return true;
+            }
+
+            #[\Override]
+            public function supports_auto_release() {
+                return true;
+            }
+
+            #[\Override]
+            public function is_available() {
+                return true;
+            }
+
+            #[\Override]
+            public function get_lock($resource, $timeout, $maxlifetime = 86400) {
+                return false;
+            }
+
+            #[\Override]
+            public function release_lock(\core\lock\lock $lock) {
+                return true;
+            }
+        };
+        $CFG->lock_factory = get_class($busy);
+        try {
+            sync::execute((int)$sync->id, new \null_progress_trace());
+            $this->fail('Exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertSame('sync_error_locked', $ex->errorcode);
+        }
+        try {
+            sync::run($cohort, new \null_progress_trace());
+            $this->fail('Exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertSame('sync_error_locked', $ex->errorcode);
+        }
+        $this->assertSame(sync::STATUS_QUEUED, (int)$DB->get_field('tool_mucohort_sync', 'status', ['id' => $sync->id]));
+        $this->assertSame([], $this->get_memberids($cohort));
+        unset($CFG->lock_factory);
+
+        sync::execute((int)$sync->id, new \null_progress_trace());
+        $this->assertSame(sync::STATUS_OK, (int)$DB->get_field('tool_mucohort_sync', 'status', ['id' => $sync->id]));
+        $this->assertContains((int)$user->id, $this->get_memberids($cohort));
+
+        // The record is read after locking, a sync processed meanwhile is not processed again.
+        $record = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
+        sync::execute((int)$sync->id, new \null_progress_trace());
+        $this->assertEquals($record, $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]));
+
+        // Missing sync is ignored.
+        sync::execute((int)$sync->id + 100, new \null_progress_trace());
+    }
+
+    public function test_unexpected_error(): void {
+        global $DB;
+
+        $rule = new class (new \stdClass(), new \stdClass()) extends rule {
+            #[\Override]
+            public static function get_kind(): string {
+                return self::KIND_INCLUDE;
+            }
+
+            #[\Override]
+            public static function get_name(): string {
+                return 'Error';
+            }
+
+            #[\Override]
+            public static function get_type_description(): string {
+                return 'Error';
+            }
+
+            #[\Override]
+            public function get_description(array $config): string {
+                return 'Error';
+            }
+
+            #[\Override]
+            public function get_sql(array $config, ?int $userid): \tool_mulib\local\sql {
+                return new \tool_mulib\local\sql('u.xyzunknowncolumn = 1');
+            }
+        };
+        $this->redirectHook(\tool_mucohort\hook\rule_types::class, function (\tool_mucohort\hook\rule_types $hook) use ($rule) {
+            $hook->register('tool_mucohort', 'error', get_class($rule));
+        });
+        $ruleset = new ruleset();
+        $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:error', []);
+        $cohort = $this->create_cohort($ruleset);
+        $sync = sync::queue($cohort);
+
+        // The sync is marked as failed immediately, the error is not hidden.
+        try {
+            sync::execute((int)$sync->id, new \null_progress_trace());
+            $this->fail('Exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertInstanceOf(\dml_exception::class, $ex);
+        }
+        $record = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
+        $this->assertSame(sync::STATUS_FAILED, (int)$record->status);
+        $this->assertNotNull($record->duration);
+        $this->assertNotEmpty($record->message);
+        $this->assertNull(sync::get_current($cohort));
+    }
+
     public function test_schedule(): void {
         global $DB;
 
