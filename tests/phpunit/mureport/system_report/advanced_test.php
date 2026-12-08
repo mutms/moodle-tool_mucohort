@@ -110,6 +110,24 @@ final class advanced_test extends \advanced_testcase {
         $this->assertSame(['Bob Beta'], $this->get_texts($rows, 'auser:fullname'));
         $this->assertArrayNotHasKey('access:managemembers', $rows[0]['cells']);
 
+        // Curator may see access records, other delegates may not.
+        $this->setUser($user1);
+        $this->assertTrue($curated->can_view_access());
+        $rows = $this->get_rows(reports\access::make_instance($curated->get_id()));
+        $this->assertSame(['Anna Alpha', 'Bob Beta'], $this->get_texts($rows, 'auser:fullname'));
+        $this->assertSame([], $this->get_actions($rows[0], 'access:actions'));
+        $this->setUser($user2);
+        $this->assertTrue($curated->can_view());
+        $this->assertFalse($curated->can_view_access());
+        $this->assertFalse($rules->can_view_access());
+        try {
+            reports\access::make_instance($curated->get_id())->require_access();
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $ex) {
+            $this->assertInstanceOf(\core\exception\required_capability_exception::class, $ex);
+        }
+        $this->setAdminUser();
+
         $standard = $this->getDataGenerator()->create_cohort();
         $this->expectException(\core\exception\invalid_parameter_exception::class);
         reports\access::make_instance((int)$standard->id)->require_access();

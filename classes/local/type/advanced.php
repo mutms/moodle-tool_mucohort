@@ -160,6 +160,18 @@ abstract class advanced extends base {
     }
 
     /**
+     * Can the current user see the list of access records?
+     *
+     * @return bool
+     */
+    public function can_view_access(): bool {
+        if (has_any_capability(['tool/mucohort:manage', 'tool/mucohort:manageaccess'], $this->get_context())) {
+            return true;
+        }
+        return (bool)access::get_record($this)?->iscurator;
+    }
+
+    /**
      * Can the current user configure roles of cohort members?
      *
      * Role assignment permissions in the target context are checked when roles are added.

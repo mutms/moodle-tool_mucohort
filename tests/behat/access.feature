@@ -89,3 +89,23 @@ Feature: Delegated access to advanced cohorts via access records
     And I click on "Revoke access" action in the "Del Egate" mureport row
     And I click on "Revoke access" "button" in the "dialog[open]" "css_element"
     Then I should see "Nothing to display"
+
+  Scenario: Delegate who is not curator cannot see access records
+    When I click on "Access" "link" in the ".secondary-navigation" "css_element"
+    And I press "Grant access"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | User        | Del Egate               |
+      | Permissions | usecohort, viewmembers |
+    And I click on "Grant access" "button" in the "dialog[open]" "css_element"
+    And the following should exist in the mureport:
+      | Full name  | Curator | Use cohort | View members |
+      | Del Egate  | No      | Yes        | Yes          |
+    And I log out
+
+    When I log in as "delegate"
+    And I am on course index
+    And I follow "Cat 1"
+    And I navigate to "Cohort management" in current page administration
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
+    Then "Members" "link" should exist in the ".secondary-navigation" "css_element"
+    And "Access" "link" should not exist in the ".secondary-navigation" "css_element"

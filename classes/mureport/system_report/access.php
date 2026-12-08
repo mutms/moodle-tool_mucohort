@@ -58,9 +58,9 @@ final class access extends system_report {
     /**
      * Returns cohort of the report.
      *
-     * @return base
+     * @return advanced
      */
-    public function get_cohort(): base {
+    public function get_cohort(): advanced {
         $record = $this->get_constraint_record('cohort', 'cohortid');
         if (!$record) {
             throw new invalid_parameter_exception('Invalid cohort');
@@ -79,10 +79,10 @@ final class access extends system_report {
 
     #[\Override]
     protected function check_access(): void {
-        if (!$this->get_cohort()->can_view()) {
+        if (!$this->get_cohort()->can_view_access()) {
             throw new \core\exception\required_capability_exception(
                 $this->get_context(),
-                'moodle/cohort:view',
+                'tool/mucohort:manageaccess',
                 'nopermissions',
                 ''
             );

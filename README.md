@@ -57,8 +57,8 @@ Recommendations:
 * Give `moodle/cohort:view` only to roles that may use all cohorts of a context, and grant "Use cohort"
   access to everybody else, cohort by cohort.
 * "Use cohort" does not allow viewing of members and the other permissions do not allow using the cohort.
-  An access record without any permission, for example of a curator, only lets the user find the cohort
-  in cohort management.
+  An access record without any permission only lets the user find the cohort in cohort management,
+  curators may also see the list of access records.
 * A cohort that was selected earlier stays in the form when somebody without permission to use it edits
   the item, it only cannot be selected again after it is removed.
 * With multi-tenancy cohorts of other tenants cannot be used in items that belong to a tenant.

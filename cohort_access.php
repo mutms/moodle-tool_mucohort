@@ -43,8 +43,8 @@ require_login();
 
 $cohort = base::fetch($id);
 $context = $cohort->get_context();
-if (!($cohort instanceof advanced) || !$cohort->can_view()) {
-    throw new required_capability_exception($context, 'moodle/cohort:view', 'nopermissions', '');
+if (!($cohort instanceof advanced) || !$cohort->can_view_access()) {
+    throw new required_capability_exception($context, 'tool/mucohort:manageaccess', 'nopermissions', '');
 }
 
 $currenturl = new url('/admin/tool/mucohort/cohort_access.php', ['id' => $cohort->get_id()]);
