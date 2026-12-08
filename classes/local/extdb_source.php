@@ -207,7 +207,8 @@ final class extdb_source {
             if ($value === '') {
                 continue;
             }
-            if ($type === 'userid' && !preg_match('/^[1-9][0-9]*$/D', $value)) {
+            // Longer values cannot be ids, they would fail the integer cast when matching all rows at once.
+            if ($type === 'userid' && !preg_match('/^[1-9][0-9]{0,17}$/D', $value)) {
                 continue;
             }
             return [$type, \core_text::substr($value, 0, 255)];
@@ -228,7 +229,7 @@ final class extdb_source {
 
         $identifier = '{tool_mucohort_extdb_user}.useridentifier';
         $matches = [
-            'userid' => 'u.id = ' . $DB->sql_cast_char2int($identifier),
+            'userid' => 'u.id = ' . \tool_mulib\local\mudb::sql_cast_char2int($identifier),
             'username' => "u.username = $identifier",
             'useremail' => "LOWER(u.email) = LOWER($identifier)",
             'useridnumber' => "u.idnumber = $identifier",

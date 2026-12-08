@@ -185,6 +185,31 @@ final class extdb_test extends \advanced_testcase {
         $this->assertFalse(extdb_query::is_query_used((int)$query->id));
     }
 
+    public function test_invalid_userid(): void {
+        global $DB;
+
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user();
+        // Invalid ids are ignored, they must not break matching of other rows.
+        $sql = "SELECT '{$user1->id}' AS userid
+                UNION ALL SELECT '99999999999999999999'
+                UNION ALL SELECT '999999999999999999'
+                UNION ALL SELECT '3000000000'
+                UNION ALL SELECT '0{$user2->id}'
+                UNION ALL SELECT 'abc'";
+        $query = $this->create_query($sql);
+        $ruleset = new ruleset();
+        $ruleset->add_rule(base::KIND_INCLUDE, 'tool_mucohort:extdb', ['queryid' => (int)$query->id, 'maxage' => DAYSECS]);
+        $cohort = $this->create_cohort($ruleset);
+
+        $result = sync::run($cohort, new \null_progress_trace());
+        $this->assertSame(sync::STATUS_OK, (int)$result->status);
+        $this->assertSame([(int)$user1->id], $this->get_memberids($cohort));
+        $source = extdb_source::get_source((int)$cohort->get_mucohort()->id, (int)$query->id);
+        $this->assertSame(3, $DB->count_records('tool_mucohort_extdb_user', ['extdbid' => $source->id]));
+        $this->assertSame(2, $DB->count_records('tool_mucohort_extdb_user', ['extdbid' => $source->id, 'userid' => null]));
+    }
+
     public function test_form_data(): void {
         $query = $this->create_query('SELECT 1 AS userid');
         $cohort = rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Ext']);
