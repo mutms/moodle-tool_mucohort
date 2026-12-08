@@ -49,7 +49,7 @@ final class rule_courseids extends \tool_mulib\muform\autocomplete\base {
         /** @var int context id */
         private readonly int $contextid,
         /** @var int[] current course ids */
-        private readonly array $currentids
+        private readonly array $currentids = []
     ) {
         $this->context = \core\context::instance_by_id($contextid);
         require_capability('tool/mucohort:manage', $this->context);
@@ -57,7 +57,8 @@ final class rule_courseids extends \tool_mulib\muform\autocomplete\base {
 
     #[\Override]
     public function get_args(): array {
-        return [$this->contextid, $this->currentids];
+        // The endpoint only searches, current values matter only for labels and validation.
+        return [$this->contextid];
     }
 
     #[\Override]

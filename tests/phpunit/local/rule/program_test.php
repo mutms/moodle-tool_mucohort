@@ -162,6 +162,9 @@ final class program_test extends \advanced_testcase {
             [(string)$program1->id => 'Alpha', (string)$program2->id => 'Beta'],
             $source->labels([(string)$program1->id, (string)$program2->id])
         );
+        // The autocomplete endpoint creates the source again from its arguments, it only searches.
+        $source = \tool_mulib\route\api\webui\muform\autocomplete::instantiate($source::class, $source->get_args());
+        $this->assertSame([(string)$program1->id => 'Alpha'], $source->search('', 10, []));
         $source = new \tool_mucohort\muform\autocomplete\rule_programid($context->id, 0);
         $value = (string)$program2->id;
         $this->assertNull($source->labels([$value])[$value] ?? null);

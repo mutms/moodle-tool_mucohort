@@ -184,5 +184,8 @@ final class course_test extends \advanced_testcase {
         $source = new \tool_mucohort\muform\autocomplete\rule_courseids($context->id, [(int)$course2->id]);
         $this->assertSame([(string)$course1->id => 'Alpha'], $source->search('', 10, []));
         $this->assertSame([(string)$course1->id => 'Alpha', (string)$course2->id => 'Beta'], $source->labels([(string)$course1->id, (string)$course2->id]));
+        // The autocomplete endpoint creates the source again from its arguments, it only searches.
+        $source = \tool_mulib\route\api\webui\muform\autocomplete::instantiate($source::class, $source->get_args());
+        $this->assertSame([(string)$course1->id => 'Alpha'], $source->search('', 10, []));
     }
 }

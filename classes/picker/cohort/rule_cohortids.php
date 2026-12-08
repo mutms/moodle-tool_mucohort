@@ -39,15 +39,15 @@ final class rule_cohortids extends \tool_mulib\picker\cohort\base {
      *
      * @param int $contextid context of the advanced cohort
      * @param int $cohortid advanced cohort id, 0 when cohort is not saved yet
-     * @param string $currentids cohort ids used by the rule separated with commas
+     * @param int[] $currentids cohort ids used by the rule
      */
     public function __construct(
         /** @var int context id */
         private readonly int $contextid,
         /** @var int advanced cohort id */
         private readonly int $cohortid = 0,
-        /** @var string current cohort ids separated with commas */
-        private readonly string $currentids = ''
+        /** @var int[] current cohort ids */
+        private readonly array $currentids = []
     ) {
         $this->context = context::instance_by_id($contextid);
         require_capability('tool/mucohort:manage', $this->context);
@@ -55,7 +55,8 @@ final class rule_cohortids extends \tool_mulib\picker\cohort\base {
 
     #[\Override]
     public function get_args(): array {
-        return [$this->contextid, $this->cohortid, $this->currentids];
+        // The endpoint only searches, current values matter only for labels and validation.
+        return [$this->contextid, $this->cohortid];
     }
 
     #[\Override]
@@ -70,7 +71,7 @@ final class rule_cohortids extends \tool_mulib\picker\cohort\base {
      */
     #[\Override]
     protected function get_current_cohortids(): array {
-        return array_values(array_filter(array_map('intval', explode(',', $this->currentids))));
+        return array_map('intval', $this->currentids);
     }
 
     /**

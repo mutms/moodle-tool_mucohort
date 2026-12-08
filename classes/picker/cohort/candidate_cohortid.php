@@ -52,7 +52,8 @@ final class candidate_cohortid extends \tool_mulib\picker\cohort\base {
 
     #[\Override]
     public function get_args(): array {
-        return [$this->contextid, $this->cohortid, $this->currentid];
+        // The endpoint only searches, current values matter only for labels and validation.
+        return [$this->contextid, $this->cohortid];
     }
 
     #[\Override]

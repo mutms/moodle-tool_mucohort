@@ -54,7 +54,7 @@ final class rule_queryid extends \tool_mulib\muform\autocomplete\base {
         /** @var int rule-based cohort id */
         private readonly int $cohortid,
         /** @var int current query id */
-        private readonly int $currentid
+        private readonly int $currentid = 0
     ) {
         $this->context = \core\context::instance_by_id($contextid);
         require_capability('tool/mucohort:manageextdb', $this->context);
@@ -62,7 +62,8 @@ final class rule_queryid extends \tool_mulib\muform\autocomplete\base {
 
     #[\Override]
     public function get_args(): array {
-        return [$this->contextid, $this->cohortid, $this->currentid];
+        // The endpoint only searches, current values matter only for labels and validation.
+        return [$this->contextid, $this->cohortid];
     }
 
     #[\Override]

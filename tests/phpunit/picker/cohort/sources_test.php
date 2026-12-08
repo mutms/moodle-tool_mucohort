@@ -91,11 +91,11 @@ final class sources_test extends \advanced_testcase {
         $sources = [
             new candidate_cohortid((int)$catcontext1->id, $advancedid, 0),
             new rule_cohortid((int)$catcontext1->id, $advancedid, 0),
-            new rule_cohortids((int)$catcontext1->id, $advancedid, ''),
+            new rule_cohortids((int)$catcontext1->id, $advancedid, []),
         ];
-        $this->assertSame([(int)$catcontext1->id, $advancedid, 0], $sources[0]->get_args());
-        $this->assertSame([(int)$catcontext1->id, $advancedid, 0], $sources[1]->get_args());
-        $this->assertSame([(int)$catcontext1->id, $advancedid, ''], $sources[2]->get_args());
+        foreach ($sources as $source) {
+            $this->assertSame([(int)$catcontext1->id, $advancedid], $source->get_args());
+        }
         foreach ($sources as $source) {
             $this->assertSame($ids, $this->search($source, 'Kohorta'));
             $this->assertSame([(int)$cohort2->id], $this->search($source, 'ta 2'));
@@ -112,7 +112,7 @@ final class sources_test extends \advanced_testcase {
         $sources = [
             new candidate_cohortid((int)$catcontext1->id, $advancedid, 0),
             new rule_cohortid((int)$catcontext1->id, $advancedid, 0),
-            new rule_cohortids((int)$catcontext1->id, $advancedid, ''),
+            new rule_cohortids((int)$catcontext1->id, $advancedid, []),
         ];
         foreach ($sources as $source) {
             $this->assertSame([(int)$cohort3->id], $this->search($source, 'Kohorta'));
@@ -123,15 +123,22 @@ final class sources_test extends \advanced_testcase {
         $sources = [
             new candidate_cohortid((int)$catcontext1->id, $advancedid, (int)$cohort1->id),
             new rule_cohortid((int)$catcontext1->id, $advancedid, (int)$cohort1->id),
-            new rule_cohortids((int)$catcontext1->id, $advancedid, $cohort1->id . ',' . $advancedid),
+            new rule_cohortids((int)$catcontext1->id, $advancedid, [(int)$cohort1->id, $advancedid]),
         ];
         foreach ($sources as $source) {
             $this->assertSame([(int)$cohort3->id], $this->search($source, 'Kohorta'));
             $this->assertSame([(string)$cohort1->id, (string)$cohort3->id], $this->accepted($source, $all));
         }
-        $source = new rule_cohortids((int)$catcontext1->id, $advancedid, $cohort1->id . ',' . $cohort2->id);
-        $this->assertSame([(int)$catcontext1->id, $advancedid, $cohort1->id . ',' . $cohort2->id], $source->get_args());
+        $source = new rule_cohortids((int)$catcontext1->id, $advancedid, [(int)$cohort1->id, (int)$cohort2->id]);
         $this->assertSame([(string)$cohort1->id, (string)$cohort2->id, (string)$cohort3->id], $this->accepted($source, $all));
+
+        // The picker endpoint creates the sources again from their arguments, they only search.
+        $sources[] = $source;
+        foreach ($sources as $source) {
+            $source = \tool_mulib\picker\cohort\base::instantiate($source::class, $source->get_args());
+            $this->assertSame([(int)$cohort3->id], $this->search($source, 'Kohorta'));
+            $this->assertSame([(string)$cohort3->id], $this->accepted($source, $all));
+        }
 
         foreach ([candidate_cohortid::class, rule_cohortid::class, rule_cohortids::class] as $class) {
             try {

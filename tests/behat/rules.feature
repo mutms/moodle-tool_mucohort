@@ -161,6 +161,28 @@ Feature: Draft rules of rule-based cohorts
     And I should not see "User account is suspended"
     And I should see "Department is \"Sales\""
 
+  Scenario: Admin searches courses in rule settings
+    Given the following "courses" exist:
+      | fullname | shortname |
+      | Course 1 | C1        |
+      | Course 2 | C2        |
+    When I click on "Active rules" "link" in the ".secondary-navigation" "css_element"
+    And I press "Modify rules"
+    And I press "Add include rule"
+    And I set the following muform fields:
+      | Rule type | tool_mucohort:courseenrolment |
+    And I press "Continue"
+    And I set the following muform fields:
+      | Courses | Course 1 |
+    And I press "Continue"
+    And I press "Add rule"
+    Then I should see "Actively enrolled in any of these courses: Course 1"
+    When I click on "Edit rule" "link" in the "Actively enrolled in any of these courses: Course 1" "list_item"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Courses | Course 1, Course 2 |
+    And I click on "Edit rule" "button" in the "dialog[open]" "css_element"
+    Then I should see "Actively enrolled in any of these courses: Course 1, Course 2"
+
   Scenario: Admin converts standard cohort to rule-based cohort and back without member changes
     Given the following "cohort members" exist:
       | user  | cohort |

@@ -77,7 +77,7 @@ final class include_cohort extends base {
         $source = new \tool_mucohort\picker\cohort\rule_cohortids(
             (int)$this->cohort->contextid,
             (int)$this->cohort->id,
-            implode(',', array_map('intval', $current))
+            array_map('intval', $current)
         );
         $cohortids = new cohortpickermany('cohortids', get_string('cohorts', 'core_cohort'), $source);
         $cohortids->set_required(true);

@@ -192,6 +192,9 @@ final class certification_test extends \advanced_testcase {
             [(string)$certification1->id => 'Alpha', (string)$certification2->id => 'Beta'],
             $source->labels([(string)$certification1->id, (string)$certification2->id])
         );
+        // The autocomplete endpoint creates the source again from its arguments, it only searches.
+        $source = \tool_mulib\route\api\webui\muform\autocomplete::instantiate($source::class, $source->get_args());
+        $this->assertSame([(string)$certification1->id => 'Alpha'], $source->search('', 10, []));
         $source = new \tool_mucohort\muform\autocomplete\rule_certificationid($context->id, 0);
         $value = (string)$certification2->id;
         $this->assertNull($source->labels([$value])[$value] ?? null);
