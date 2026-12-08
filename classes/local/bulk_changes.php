@@ -31,7 +31,8 @@ use stdClass;
  *
  * One list is processed at a time and the same action applies to all users in it.
  * Users are matched the same way as in the user pickers, restrictions of the cohort type
- * (blocked users, candidate cohort, tenants, member limit, forced users) apply.
+ * (unconfirmed accounts, users not related to the tenant, candidate cohort, member limit,
+ * blocked and forced users) apply. Changes reveal membership, so they require viewing of members.
  *
  * Wizard state keys: rows (parsed data), headers and column (where the identifiers are),
  * action, identifiertype and reason (what to do).

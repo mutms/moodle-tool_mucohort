@@ -19,6 +19,7 @@
  *
  * Core cohort web services cannot change cohorts owned by MuTMS plugins,
  * these functions apply the same rules as the cohort management UI.
+ * Access records of advanced cohorts may allow the same as the listed capabilities.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
@@ -32,36 +33,36 @@ $functions = [
         'classname' => tool_mucohort\external\get_members::class,
         'description' => 'Return members of a cohort.',
         'type' => 'read',
-        'capabilities' => 'tool/mucohort:viewmembers',
+        'capabilities' => 'moodle/cohort:assign,tool/mucohort:viewmembers',
     ],
     'tool_mucohort_add_members' => [
         'classname' => tool_mucohort\external\add_members::class,
         'description' => 'Add members to a standard or curated cohort.',
         'type' => 'write',
-        'capabilities' => 'moodle/cohort:assign,tool/mucohort:managemembers',
+        'capabilities' => 'moodle/cohort:assign,tool/mucohort:managemembers,tool/mucohort:viewmembers',
     ],
     'tool_mucohort_remove_members' => [
         'classname' => tool_mucohort\external\remove_members::class,
         'description' => 'Remove members from a standard or curated cohort.',
         'type' => 'write',
-        'capabilities' => 'moodle/cohort:assign,tool/mucohort:managemembers',
+        'capabilities' => 'moodle/cohort:assign,tool/mucohort:managemembers,tool/mucohort:viewmembers',
     ],
     'tool_mucohort_get_exceptions' => [
         'classname' => tool_mucohort\external\get_exceptions::class,
-        'description' => 'Return forced and blocked users of an advanced cohort.',
+        'description' => 'Return forced and blocked users of a rule-based cohort.',
         'type' => 'read',
         'capabilities' => 'tool/mucohort:viewmembers',
     ],
     'tool_mucohort_set_exceptions' => [
         'classname' => tool_mucohort\external\set_exceptions::class,
-        'description' => 'Force or block users in an advanced cohort.',
+        'description' => 'Force or block users in a rule-based cohort.',
         'type' => 'write',
-        'capabilities' => 'tool/mucohort:manageexceptions',
+        'capabilities' => 'tool/mucohort:manageexceptions,tool/mucohort:viewmembers',
     ],
     'tool_mucohort_remove_exceptions' => [
         'classname' => tool_mucohort\external\remove_exceptions::class,
-        'description' => 'Remove forced and blocked exceptions in an advanced cohort.',
+        'description' => 'Remove forced and blocked exceptions in a rule-based cohort.',
         'type' => 'write',
-        'capabilities' => 'tool/mucohort:manageexceptions',
+        'capabilities' => 'tool/mucohort:manageexceptions,tool/mucohort:viewmembers',
     ],
 ];

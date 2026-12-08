@@ -31,7 +31,7 @@ in standard Moodle cohorts, without replacing them and without any core modifica
 * **Usage overview** — see which enrolments, programs, certifications and other features use each cohort
 * **Role synchronisation** — assign roles to cohort members in system or category contexts
 * **Bulk changes** of members and exceptions from pasted or uploaded user lists with a dry run, and a compare tool
-  for adding or removing differences between cohorts
+  for adding or removing differences between cohorts in standard and curated cohorts
 * **Web services** for members and exceptions with the same rules as the user interface
 * Works in parallel with the standard cohort UI, which can optionally be replaced
 * Built for large sites — cohorts with hundreds of thousands of members and sites with thousands of cohorts
@@ -79,7 +79,8 @@ must be kept in sync. Forms use `cohortpicker` and `cohortpickermany` elements o
 | Advanced cohorts (curated, rule-based) | `tool/mucohort:viewmembers` capability in the cohort context, or an access record with "View members" |
 
 Cohort visibility, `moodle/cohort:view` and access records without "View members" do not allow listing
-of cohort members. Managing members or exceptions in an access record always includes "View members".
+of cohort members. Managing members or exceptions always requires "View members" too, either from capabilities
+or from an access record.
 Without this plugin only `moodle/cohort:assign` allows listing of members, the same as in standard cohort pages.
 
 The same permission is required wherever members of a cohort would be revealed without opening it: in the "Cohort"

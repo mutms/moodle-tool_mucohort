@@ -69,7 +69,7 @@ Feature: Candidate cohort is respected in curated cohort UIs
 
     When I press "Add all missing"
     Then I should see "Missing users: 3" in the "dialog[open]" "css_element"
-    And I should see "Users that cannot be added because of the candidate cohort or tenant restrictions: 1" in the "dialog[open]" "css_element"
+    And I should see "Users that cannot be added because of the candidate cohort, tenant restrictions or unconfirmed accounts: 1" in the "dialog[open]" "css_element"
     And I should see "Users to be added to this cohort: 2" in the "dialog[open]" "css_element"
     And I click on "Cancel" "button" in the "dialog[open]" "css_element"
 
