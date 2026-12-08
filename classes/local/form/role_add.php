@@ -23,8 +23,8 @@ use tool_mucohort\muform\autocomplete\role_contextid;
 use tool_mulib\muform\element\autocomplete;
 use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
-use tool_mulib\muform\element\info;
 use tool_mulib\muform\element\inforawhtml;
+use tool_mulib\muform\element\radiocards;
 use tool_mulib\muform\element\select;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\form;
@@ -57,9 +57,27 @@ final class role_add extends form {
         $roleid->set_required(true);
         $this->add($roleid);
 
-        $context = new autocomplete('contextid', get_string('role_context', 'tool_mucohort'), new role_contextid($cohortid));
+        $cohortcontext = \tool_mucohort\local\type\base::fetch($cohortid)->get_context();
+        $contexttype = new radiocards(
+            'contexttype',
+            get_string('role_context', 'tool_mucohort'),
+            [
+                'cohort' => get_string('role_context_cohort', 'tool_mucohort', $cohortcontext->get_context_name(false)),
+                'fixed' => get_string('role_context_fixed', 'tool_mucohort'),
+            ],
+            [
+                'cohort' => get_string('role_context_cohort_desc', 'tool_mucohort'),
+                'fixed' => get_string('role_context_fixed_desc', 'tool_mucohort'),
+            ]
+        );
+        $contexttype->set_default('cohort');
+        $contexttype->set_max_columns(2);
+        $this->add($contexttype);
+
+        $context = new autocomplete('contextid', get_string('role_context_selected', 'tool_mucohort'), new role_contextid($cohortid));
+        $context->set_required_marker(true);
         $this->add($context);
-        $this->add(new info('contextinfo', '', get_string('role_context_desc', 'tool_mucohort')));
+        $this->get_display_manager()->hide_if('contextid', 'contexttype', 'neq', 'fixed');
 
         $this->add(new buttons('buttons'));
         $this->add(new submit('submit', get_string('role_add', 'tool_mucohort')), 'buttons');
@@ -68,13 +86,15 @@ final class role_add extends form {
 
     #[\Override]
     protected function validation(array $data, array &$allerrors): void {
-        if (empty($data['roleid'])) {
+        $contextid = self::get_selected_contextid($data);
+        if (($data['contexttype'] ?? '') === 'fixed' && !$contextid) {
+            $allerrors['contextid'][] = get_string('required');
+        }
+        if (empty($data['roleid']) || $allerrors) {
             return;
         }
         /** @var \tool_mucohort\local\type\advanced $cohort */
         $cohort = \tool_mucohort\local\type\base::fetch((int)$this->get_current_data()['cohortid']);
-        // No context means the cohort context.
-        $contextid = empty($data['contextid']) ? null : (int)$data['contextid'];
         $context = $contextid ? \core\context::instance_by_id($contextid) : $cohort->get_context();
         if (!isset(role_sync::get_assignable_roles($context)[(int)$data['roleid']])) {
             $allerrors['roleid'][] = get_string('error_role_notassignable', 'tool_mucohort');
@@ -83,5 +103,19 @@ final class role_add extends form {
         if (role_sync::get_record($cohort, (int)$data['roleid'], $contextid)) {
             $allerrors['roleid'][] = get_string('error_role_exists', 'tool_mucohort');
         }
+    }
+
+    /**
+     * Returns selected fixed context, null means the cohort context.
+     *
+     * @param array|\stdClass $data submitted data
+     * @return int|null
+     */
+    public static function get_selected_contextid(array|\stdClass $data): ?int {
+        $data = (array)$data;
+        if (($data['contexttype'] ?? '') !== 'fixed' || empty($data['contextid'])) {
+            return null;
+        }
+        return (int)$data['contextid'];
     }
 }

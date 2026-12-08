@@ -63,7 +63,7 @@ if ($form->is_cancelled()) {
 }
 
 if ($data = $form->get_data()) {
-    role_sync::add($cohort, (int)$data->roleid, empty($data->contextid) ? null : (int)$data->contextid);
+    role_sync::add($cohort, (int)$data->roleid, \tool_mucohort\local\form\role_add::get_selected_contextid($data));
     $handler->submitted($returnurl);
 }
 

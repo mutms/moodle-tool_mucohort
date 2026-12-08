@@ -90,7 +90,7 @@ foreach ($records as $record) {
     if ($record->contextid === null) {
         $contextname = get_string('role_context_cohort', 'tool_mucohort', $context->get_context_name(false));
     } else if ($rolecontext = \core\context::instance_by_id($record->contextid, IGNORE_MISSING)) {
-        $contextname = $rolecontext->get_context_name(false);
+        $contextname = get_string('role_context_fixed_name', 'tool_mucohort', $rolecontext->get_context_name(false));
     } else {
         // Assignments were deleted together with the context, nothing is synchronised.
         $contextname = html_writer::span(get_string('error_contextmissing', 'tool_mucohort'), 'text-danger');

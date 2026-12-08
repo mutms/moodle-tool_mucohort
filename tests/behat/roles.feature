@@ -21,18 +21,25 @@ Feature: Roles of advanced cohort members
     Then I should see "No roles are assigned to cohort members."
     And I press "Add role"
     And I should see "Anybody who can change membership of this cohort can therefore give this role to other users" in the "dialog[open] .alert-danger" "css_element"
+    And I should see "Cohort context: System" in the "dialog[open]" "css_element"
+    And I should not see "Selected context" in the "dialog[open]" "css_element"
     And I set the following muform fields in the "dialog[open]" "css_element":
-      | Context | System   |
+      | Context | fixed    |
       | Role    | Reviewer |
     And I click on "Add role" "button" in the "dialog[open]" "css_element"
+    And I should see "Required" in the "dialog[open]" "css_element"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Selected context | System |
+    And I click on "Add role" "button" in the "dialog[open]" "css_element"
     And the following should exist in the "tool_mucohort-roles" table:
-      | Role     | Context | Members with role |
-      | Reviewer | System  | 0                 |
+      | Role     | Context               | Members with role |
+      | Reviewer | Fixed context: System | 0                 |
 
     When I press "Add role"
     And I set the following muform fields in the "dialog[open]" "css_element":
-      | Context | System   |
-      | Role    | Reviewer |
+      | Context          | fixed    |
+      | Selected context | System   |
+      | Role             | Reviewer |
     And I click on "Add role" "button" in the "dialog[open]" "css_element"
     Then I should see "This role is already assigned to cohort members in this context." in the "dialog[open]" "css_element"
     And I click on "Cancel" "button" in the "dialog[open]" "css_element"
@@ -104,3 +111,40 @@ Feature: Roles of advanced cohort members
       | Category | Cat 1 |
     And I click on "Move cohort" "button" in the "dialog[open]" "css_element"
     Then I should see "Cat 1"
+
+  Scenario: Roles table shows fixed category context and missing contexts or roles
+    Given the following "categories" exist:
+      | name  | category | idnumber |
+      | Cat 1 | 0        | CAT1     |
+    And the following "roles" exist:
+      | shortname | name   | archetype |
+      | helper    | Helper | manager   |
+    When I click on "Roles" "link" in the ".secondary-navigation" "css_element"
+    And I press "Add role"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Context          | fixed    |
+      | Selected context | Cat 1    |
+      | Role             | Reviewer |
+    And I click on "Add role" "button" in the "dialog[open]" "css_element"
+    And I press "Add role"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Role | Helper |
+    And I click on "Add role" "button" in the "dialog[open]" "css_element"
+    Then the following should exist in the "tool_mucohort-roles" table:
+      | Role     | Context                |
+      | Reviewer | Fixed context: Cat 1   |
+      | Helper   | Cohort context: System |
+
+    When I go to the courses management page
+    And I click on "delete" action for "Cat 1" in management category listing
+    And I press "Delete"
+    And I navigate to "Users > Permissions > Define roles" in site administration
+    And I click on "Delete" "link" in the "Helper" "table_row"
+    And I press "Yes"
+    And I navigate to "Users > Accounts > Cohort management" in site administration
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
+    And I click on "Roles" "link" in the ".secondary-navigation" "css_element"
+    Then the following should exist in the "tool_mucohort-roles" table:
+      | Role         | Context                |
+      | Reviewer     | Missing context        |
+      | Missing role | Cohort context: System |
