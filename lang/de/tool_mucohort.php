@@ -235,6 +235,7 @@ $string['privacy:metadata:table:tool_mucohort_extdb'] = 'Externe Datenbankquelle
 $string['privacy:metadata:table:tool_mucohort_extdb_user'] = 'Von externen Datenbanken zurückgegebene Nutzer/innen';
 $string['privacy:metadata:table:tool_mucohort_role'] = 'Einstellungen der Rollensynchronisierung globaler Gruppen';
 $string['role_add'] = 'Rolle hinzufügen';
+$string['role_add_warning'] = 'Mitglieder der globalen Gruppe erhalten diese Rolle automatisch. Wer die Mitgliedschaft in dieser globalen Gruppe ändern kann, kann diese Rolle daher anderen Nutzer/innen geben, zum Beispiel Personen, die Mitglieder hinzufügen, Regeln oder Ausnahmen bearbeiten oder von den Regeln verwendete Daten ändern dürfen, wie Mitglieder anderer globaler Gruppen, Kurseinschreibungen oder Profilfelder. Fügen Sie nur Rollen hinzu, deren Zuweisung im gewählten Kontext Sie all diesen Personen wirklich überlassen möchten.';
 $string['role_assigned'] = 'Mitglieder mit Rolle';
 $string['role_context'] = 'Kontext';
 $string['role_context_cohort'] = 'Kontext der globalen Gruppe: {$a}';

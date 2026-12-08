@@ -32,7 +32,7 @@ defined('MOODLE_INTERNAL') || die();
 $capabilities = [
     // Create, update, convert, move and delete mucohorts, edit and approve rules.
     'tool/mucohort:manage' => [
-        'riskbitmask' => RISK_DATALOSS,
+        'riskbitmask' => RISK_PERSONAL | RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_COURSECAT,
         'archetypes' => [
@@ -41,6 +41,7 @@ $capabilities = [
     ],
     // Appoint the curator and grant or revoke per-cohort access records.
     'tool/mucohort:manageaccess' => [
+        'riskbitmask' => RISK_PERSONAL | RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_COURSECAT,
         'archetypes' => [

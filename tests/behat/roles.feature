@@ -20,6 +20,7 @@ Feature: Roles of advanced cohort members
     When I click on "Roles" "link" in the ".secondary-navigation" "css_element"
     Then I should see "No roles are assigned to cohort members."
     And I press "Add role"
+    And I should see "Anybody who can change membership of this cohort can therefore give this role to other users" in the "dialog[open] .alert-danger" "css_element"
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Context | System   |
       | Role    | Reviewer |

@@ -24,6 +24,7 @@ use tool_mulib\muform\element\autocomplete;
 use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\info;
+use tool_mulib\muform\element\inforawhtml;
 use tool_mulib\muform\element\select;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\form;
@@ -39,6 +40,10 @@ final class role_add extends form {
     #[\Override]
     protected function definition(): void {
         $cohortid = (int)$this->get_current_data()['cohortid'];
+
+        // Membership changes assign the role, it is a delegation of role assignment.
+        $warning = '<div class="alert alert-danger">' . get_string('role_add_warning', 'tool_mucohort') . '</div>';
+        $this->add(new inforawhtml('warning', '', $warning));
 
         // All roles that can be assigned at system or category level, assignability is validated later.
         $options = ['' => ''];

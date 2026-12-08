@@ -235,6 +235,7 @@ $string['privacy:metadata:table:tool_mucohort_extdb'] = 'Fuentes de bases de dat
 $string['privacy:metadata:table:tool_mucohort_extdb_user'] = 'Usuarios devueltos por las bases de datos externas';
 $string['privacy:metadata:table:tool_mucohort_role'] = 'Ajustes de sincronización de roles de las cohortes';
 $string['role_add'] = 'Añadir rol';
+$string['role_add_warning'] = 'Los miembros de la cohorte reciben este rol automáticamente. Por tanto, cualquiera que pueda cambiar la pertenencia a esta cohorte puede dar este rol a otros usuarios, por ejemplo quienes pueden añadir miembros, editar reglas o excepciones, o cambiar datos usados por las reglas, como los miembros de otras cohortes, las matriculaciones en cursos o los campos de perfil. Añada solo roles cuya asignación en el contexto seleccionado realmente quiera delegar en todos ellos.';
 $string['role_assigned'] = 'Miembros con el rol';
 $string['role_context'] = 'Contexto';
 $string['role_context_cohort'] = 'Contexto de la cohorte: {$a}';

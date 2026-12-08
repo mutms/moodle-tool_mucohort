@@ -231,6 +231,7 @@ $string['privacy:metadata:table:tool_mucohort_extdb'] = 'Zdroje externích datab
 $string['privacy:metadata:table:tool_mucohort_extdb_user'] = 'Uživatelé vrácení externími databázemi';
 $string['privacy:metadata:table:tool_mucohort_role'] = 'Nastavení synchronizace rolí globálních skupin';
 $string['role_add'] = 'Přidat roli';
+$string['role_add_warning'] = 'Členové globální skupiny dostávají tuto roli automaticky. Kdokoli, kdo může měnit členství v této globální skupině, tak může tuto roli přidělit dalším uživatelům, například lidé, kteří mohou přidávat členy, upravovat pravidla nebo výjimky, nebo měnit data použitá v pravidlech, jako jsou členové jiných globálních skupin, zápisy do kurzů nebo profilová pole. Přidávejte jen role, jejichž přidělování v daném kontextu opravdu chcete svěřit všem těmto lidem.';
 $string['role_assigned'] = 'Členové s rolí';
 $string['role_context'] = 'Kontext';
 $string['role_context_cohort'] = 'Kontext globální skupiny: {$a}';
