@@ -75,8 +75,7 @@ class member extends entity {
                 ->set_default_formatter('badge'),
             'actions' => $this->create_actions_column('actions', new lang_string('actions'))
                 ->add_field('id', "$alias.id")
-                ->add_field('userid', "$alias.userid")
-                ->add_field('forced', $this->get_forced_sql()),
+                ->add_field('userid', "$alias.userid"),
             default => null,
         };
         return $column ? [$column] : [];

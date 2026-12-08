@@ -59,10 +59,8 @@ if ($action === 'add') {
     if (!$DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $user->id])) {
         throw new invalid_parameter_exception('User is not a cohort member');
     }
-    $allowed = $cohort->get_member_remove_form_class()
-        && compare::is_user_allowed($cohort->get_removable_member_sql(), (int)$user->id);
-    if (!$allowed) {
-        throw new moodle_exception('error_memberforced', 'tool_mucohort');
+    if (!$cohort->get_member_remove_form_class()) {
+        throw new invalid_parameter_exception('Members cannot be removed directly');
     }
     $title = get_string('compare_removemember', 'tool_mucohort');
     $summary = get_string('compare_removemember_desc', 'tool_mucohort', fullname($user));

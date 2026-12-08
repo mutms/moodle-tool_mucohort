@@ -438,15 +438,6 @@ abstract class base {
     }
 
     /**
-     * SQL condition on user table alias "u" for members that may be removed directly.
-     *
-     * @return \tool_mulib\local\sql
-     */
-    public function get_removable_member_sql(): \tool_mulib\local\sql {
-        return new \tool_mulib\local\sql('1=1');
-    }
-
-    /**
      * Add members, permissions and restrictions are validated by the add form.
      *
      * @param int[] $userids

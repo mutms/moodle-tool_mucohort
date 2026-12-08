@@ -93,11 +93,8 @@ if ($action === 'add') {
 } else {
     $plan = $compare->get_remove_plan();
     $lines = [get_string('compare_plan_extra', 'tool_mucohort', $plan['extra'])];
-    if ($plan['removable'] != $plan['extra']) {
-        $lines[] = get_string('compare_plan_forced', 'tool_mucohort', $plan['extra'] - $plan['removable']);
-    }
-    $lines[] = get_string('compare_plan_remove', 'tool_mucohort', $plan['removable']);
-    $allowed = ($plan['removable'] > 0);
+    $lines[] = get_string('compare_plan_remove', 'tool_mucohort', $plan['extra']);
+    $allowed = ($plan['extra'] > 0);
     $submitlabel = get_string('compare_removeextra', 'tool_mucohort');
 }
 

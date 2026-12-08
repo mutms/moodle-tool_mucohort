@@ -187,9 +187,7 @@ final class compare extends system_report {
                 ->set_url($url('add'))
                 ->set_dialog('sm');
         } else if ($mode === compare_util::MODE_EXTRA && $cohort->get_member_remove_form_class()) {
-            $condition = $cohort->get_removable_member_sql();
             $column->add_action(new action('remove', new lang_string('compare_removemember', 'tool_mucohort'), 'i/delete'))
-                ->set_available(fn(stdClass $fields, row $row): bool => compare_util::is_user_allowed($condition, (int)$fields->id))
                 ->set_url($url('remove'))
                 ->set_dialog('sm')
                 ->set_destructive();

@@ -556,10 +556,14 @@ final class bulk_changes {
             $members = array_fill_keys($members, true);
 
             if ($action === self::ACTION_ADD || $action === self::ACTION_REMOVE) {
-                $allowedsql = ($action === self::ACTION_ADD) ? $cohort->get_new_member_sql() : $cohort->get_removable_member_sql();
-                $sql = (new sql("SELECT u.id FROM {user} u WHERE u.id $insql /* allowed */", $inparams))
-                    ->replace_comment('allowed', $allowedsql->wrap('AND (', ')'));
-                $allowed = array_fill_keys($DB->get_fieldset_sql($sql->sql, $sql->params), true);
+                if ($action === self::ACTION_ADD) {
+                    $sql = (new sql("SELECT u.id FROM {user} u WHERE u.id $insql /* allowed */", $inparams))
+                        ->replace_comment('allowed', $cohort->get_new_member_sql()->wrap('AND (', ')'));
+                    $allowed = array_fill_keys($DB->get_fieldset_sql($sql->sql, $sql->params), true);
+                } else {
+                    // Members may be always removed if the cohort type allows removing.
+                    $allowed = array_fill_keys($chunk, true);
+                }
                 foreach ($chunk as $userid) {
                     $done = ($action === self::ACTION_ADD) ? isset($members[$userid]) : !isset($members[$userid]);
                     if ($done) {

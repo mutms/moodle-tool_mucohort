@@ -167,12 +167,11 @@ final class compare {
     /**
      * Returns numbers for removing of all extra users.
      *
-     * @return array{extra: int, removable: int}
+     * @return array{extra: int}
      */
     public function get_remove_plan(): array {
         return [
             'extra' => $this->count(self::MODE_EXTRA),
-            'removable' => $this->count(self::MODE_EXTRA, $this->cohort->get_removable_member_sql()),
         ];
     }
 
@@ -202,16 +201,14 @@ final class compare {
     }
 
     /**
-     * Remove all extra users that may be removed.
+     * Remove all extra users.
      *
      * @return int number of removed users
      */
     public function remove_extra(): int {
         global $DB;
 
-        $removable = $this->cohort->get_removable_member_sql()->wrap('(', ')');
-        $where = sql::join(' AND ', [$this->get_mode_sql(self::MODE_EXTRA), $removable]);
-        $sql = $where->wrap('SELECT u.id FROM {user} u WHERE ', ' ORDER BY u.id ASC');
+        $sql = $this->get_mode_sql(self::MODE_EXTRA)->wrap('SELECT u.id FROM {user} u WHERE ', ' ORDER BY u.id ASC');
         $count = 0;
         $rs = $DB->get_recordset_sql($sql->sql, $sql->params);
         foreach ($rs as $user) {

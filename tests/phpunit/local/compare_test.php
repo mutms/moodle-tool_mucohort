@@ -72,7 +72,7 @@ final class compare_test extends \advanced_testcase {
         $this->assertSame(2, $compare->add_missing());
         $this->assertSame(0, $compare->count(compare::MODE_MISSING));
 
-        $this->assertSame(['extra' => 1, 'removable' => 1], $compare->get_remove_plan());
+        $this->assertSame(['extra' => 1], $compare->get_remove_plan());
         $this->assertSame(1, $compare->remove_extra());
         $this->assertFalse($DB->record_exists('cohort_members', ['cohortid' => $target->id, 'userid' => $users[0]->id]));
         $this->assertSame(3, $DB->count_records('cohort_members', ['cohortid' => $target->id]));
@@ -241,7 +241,7 @@ final class compare_test extends \advanced_testcase {
         $compare = new compare($target, [$other->id]);
         // Outsider is not in candidate cohort.
         $this->assertSame(['missing' => 4, 'addable' => 3, 'capacity' => null], $compare->get_add_plan());
-        $this->assertSame(['extra' => 2, 'removable' => 2], $compare->get_remove_plan());
+        $this->assertSame(['extra' => 2], $compare->get_remove_plan());
 
         // Member limit refuses the whole addition.
         $target->update((object)['maxmembers' => 3]);
