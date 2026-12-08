@@ -28,6 +28,7 @@ use tool_mucohort\local\access;
 use tool_mucohort\local\exception;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
+use tool_mucohort\local\type\rules;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -53,9 +54,9 @@ final class exceptions_test extends \advanced_testcase {
 
         $this->setAdminUser();
         $candidate = $this->getDataGenerator()->create_cohort();
-        $cohort = curated::create((object)[
+        $cohort = rules::create((object)[
             'contextid' => \core\context\system::instance()->id,
-            'name' => 'Curated',
+            'name' => 'Rules',
             'candidatecohortid' => $candidate->id,
         ]);
         $user1 = $this->getDataGenerator()->create_user();
@@ -114,22 +115,31 @@ final class exceptions_test extends \advanced_testcase {
         $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $user1->id]));
     }
 
-    public function test_standard(): void {
+    public function test_unsupported(): void {
         $this->setAdminUser();
-        $cohort = $this->getDataGenerator()->create_cohort();
+        $standard = $this->getDataGenerator()->create_cohort();
+        $curated = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated']);
         $user = $this->getDataGenerator()->create_user();
 
-        try {
-            get_exceptions::execute($cohort->id);
-            $this->fail('Exception expected');
-        } catch (\core\exception\invalid_parameter_exception $e) {
-            $this->assertStringContainsString('advanced cohorts only', $e->getMessage());
-        }
-        try {
-            set_exceptions::execute($cohort->id, [$user->id], 'forced', null);
-            $this->fail('Exception expected');
-        } catch (\core\exception\required_capability_exception $e) {
-            $this->assertSame(get_capability_string('tool/mucohort:manageexceptions'), $e->a);
+        foreach ([(int)$standard->id, $curated->get_id()] as $cohortid) {
+            try {
+                get_exceptions::execute($cohortid);
+                $this->fail('Exception expected');
+            } catch (\core\exception\invalid_parameter_exception $e) {
+                $this->assertStringContainsString('rule-based cohorts only', $e->getMessage());
+            }
+            try {
+                set_exceptions::execute($cohortid, [$user->id], 'forced', null);
+                $this->fail('Exception expected');
+            } catch (\core\exception\invalid_parameter_exception $e) {
+                $this->assertStringContainsString('rule-based cohorts only', $e->getMessage());
+            }
+            try {
+                remove_exceptions::execute($cohortid, [$user->id]);
+                $this->fail('Exception expected');
+            } catch (\core\exception\invalid_parameter_exception $e) {
+                $this->assertStringContainsString('rule-based cohorts only', $e->getMessage());
+            }
         }
     }
 }

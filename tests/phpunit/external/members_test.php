@@ -25,7 +25,6 @@ use tool_mucohort\external\add_members;
 use tool_mucohort\external\get_members;
 use tool_mucohort\external\remove_members;
 use tool_mucohort\local\access;
-use tool_mucohort\local\exception;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -120,25 +119,24 @@ final class members_test extends \advanced_testcase {
         foreach ([$user1, $user2, $user3] as $user) {
             cohort_add_member($candidate->id, $user->id);
         }
-        exception::set($cohort, $user2->id, exception::TYPE_BLOCKED, null);
-        exception::set($cohort, $user3->id, exception::TYPE_FORCED, null);
+        cohort_add_member($cohort->get_id(), $user3->id);
         $delegate = $this->getDataGenerator()->create_user();
         access::set($cohort, $delegate->id, ['viewmembers', 'managemembers'], false);
         $this->setUser($delegate);
 
         $result = add_members::execute($cohort->get_id(), [$user1->id, $user2->id, $user3->id, $outsider->id]);
         $result = external_api::clean_returnvalue(add_members::execute_returns(), $result);
-        $this->assertSame(['ok', 'notallowed', 'already', 'notallowed'], array_column($result, 'result'));
+        $this->assertSame(['ok', 'ok', 'already', 'notallowed'], array_column($result, 'result'));
 
         $result = get_members::execute($cohort->get_id());
         $result = external_api::clean_returnvalue(get_members::execute_returns(), $result);
-        $this->assertSame(2, $result['total']);
+        $this->assertSame(3, $result['total']);
         $forced = array_column($result['members'], 'forced', 'userid');
-        $this->assertSame([(int)$user3->id => true, (int)$user1->id => false], $forced);
+        $this->assertSame([(int)$user3->id => false, (int)$user1->id => false, (int)$user2->id => false], $forced);
 
         $result = remove_members::execute($cohort->get_id(), [$user1->id, $user3->id]);
         $result = external_api::clean_returnvalue(remove_members::execute_returns(), $result);
-        $this->assertSame(['ok', 'notallowed'], array_column($result, 'result'));
+        $this->assertSame(['ok', 'ok'], array_column($result, 'result'));
         $this->assertSame(1, $DB->count_records('cohort_members', ['cohortid' => $cohort->get_id()]));
 
         // Member limit refuses the whole addition.

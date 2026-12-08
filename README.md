@@ -12,8 +12,8 @@ in standard Moodle cohorts, without replacing them and without any core modifica
 
 * **One page per cohort** with tabs — overview of cohort state, members, exceptions, access, rules, roles and usage
 * **Curated cohorts** — membership managed by people, with safe delegation:
-    * per-cohort access records that allow using the cohort, viewing members, managing members and
-      managing exceptions, no custom roles needed
+    * per-cohort access records that allow using the cohort, viewing members and managing members,
+      no custom roles needed
     * a curator — the person responsible for the cohort
     * candidate cohort limiting who may be added, without ever removing existing members
     * optional limit of the number of members
@@ -26,7 +26,7 @@ in standard Moodle cohorts, without replacing them and without any core modifica
     * full or add-only sync, scheduled sync with priorities, manual and CLI sync
     * instant updates on account creation, first login or every login
     * sync history with duration of each run
-* **Exceptions** — forced and blocked users for exceptional cases or during migration between cohort types
+    * forced and blocked users for exceptional cases or during migration from other cohort types
 * **Safe conversions** between standard, curated and rule-based cohorts without any membership changes
 * **Usage overview** — see which enrolments, programs, certifications and other features use each cohort
 * **Role synchronisation** — assign roles to cohort members in system or category contexts

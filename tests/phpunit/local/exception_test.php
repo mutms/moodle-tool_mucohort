@@ -21,7 +21,7 @@
 namespace tool_mucohort\phpunit\local;
 
 use tool_mucohort\local\exception;
-use tool_mucohort\local\type\curated;
+use tool_mucohort\local\type\rules;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -43,13 +43,13 @@ final class exception_test extends \advanced_testcase {
     public function test_set(): void {
         global $DB;
 
-        $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated', 'maxmembers' => 0]);
+        $cohort = rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Rules']);
         $user1 = $this->getDataGenerator()->create_user();
         $user2 = $this->getDataGenerator()->create_user();
         cohort_add_member($cohort->get_id(), $user2->id);
         $this->setAdminUser();
 
-        // Forcing adds immediately, even to a closed cohort.
+        // Forcing adds immediately, even without sync.
         $record = exception::set($cohort, $user1->id, exception::TYPE_FORCED, ' ');
         $this->assertSame((string)exception::TYPE_FORCED, (string)$record->type);
         $this->assertNull($record->reason);

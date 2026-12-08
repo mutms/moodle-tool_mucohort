@@ -25,6 +25,7 @@ use tool_mucohort\local\conversion;
 use tool_mucohort\local\exception;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
+use tool_mucohort\local\type\rules;
 use tool_mucohort\local\type\standard;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -53,7 +54,7 @@ final class event_observer_test extends \advanced_testcase {
 
     public function test_events(): void {
         $this->setAdminUser();
-        $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated']);
+        $cohort = rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Rules']);
         $user = $this->getDataGenerator()->create_user();
 
         $sink = $this->redirectEvents();
@@ -87,7 +88,7 @@ final class event_observer_test extends \advanced_testcase {
         $events = array_values(array_filter($sink->get_events(), fn($e) => $e instanceof \tool_mucohort\event\cohort_converted));
         $sink->close();
         $this->assertCount(1, $events);
-        $this->assertSame('curated', $events[0]->other['fromtype']);
+        $this->assertSame('rules', $events[0]->other['fromtype']);
         $this->assertSame('standard', $events[0]->other['totype']);
         $this->assertSame($cohort->get_id(), (int)$events[0]->objectid);
     }
@@ -96,7 +97,7 @@ final class event_observer_test extends \advanced_testcase {
         global $DB;
 
         $this->setAdminUser();
-        $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated']);
+        $cohort = rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Rules']);
         $user1 = $this->getDataGenerator()->create_user();
         $user2 = $this->getDataGenerator()->create_user();
         access::set($cohort, $user1->id, ['viewmembers'], true);

@@ -57,3 +57,49 @@ Feature: Roles of advanced cohort members
     And the following should exist in the "tool_mucohort-roles" table:
       | Role     | Context                |
       | Reviewer | Cohort context: System |
+
+  Scenario: Moving of cohort requires permission to assign roles of cohort members in the new category
+    Given the following "categories" exist:
+      | name  | category | idnumber |
+      | Cat 1 | 0        | CAT1     |
+    And the following "roles" exist:
+      | shortname | name  | archetype |
+      | mover     | Mover |           |
+    And the following "role capabilities" exist:
+      | role  | moodle/cohort:view | tool/mucohort:manage |
+      | mover | allow              | allow                |
+    And the following "role assigns" exist:
+      | user  | role  | contextlevel | reference |
+      | user1 | mover | System       |           |
+    When I click on "Roles" "link" in the ".secondary-navigation" "css_element"
+    And I press "Add role"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Role | Reviewer |
+    And I click on "Add role" "button" in the "dialog[open]" "css_element"
+    And I click on "Overview" "link" in the ".secondary-navigation" "css_element"
+    And I click on "Move cohort" "link"
+    Then I should see "These roles are moved together with the cohort" in the "dialog[open]" "css_element"
+    And I should see "Reviewer" in the "dialog[open] .alert-warning" "css_element"
+    And I click on "Cancel" "button" in the "dialog[open]" "css_element"
+    And I log out
+
+    When I log in as "user1"
+    And I visit "/admin/tool/mucohort/index.php"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
+    And I click on "Move cohort" "link"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Category | Cat 1 |
+    And I click on "Move cohort" "button" in the "dialog[open]" "css_element"
+    Then I should see "You cannot assign these roles of cohort members in the selected category: Reviewer" in the "dialog[open]" "css_element"
+    And I click on "Cancel" "button" in the "dialog[open]" "css_element"
+    And I should not see "Cat 1"
+    And I log out
+
+    When I log in as "admin"
+    And I visit "/admin/tool/mucohort/index.php"
+    And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
+    And I click on "Move cohort" "link"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Category | Cat 1 |
+    And I click on "Move cohort" "button" in the "dialog[open]" "css_element"
+    Then I should see "Cat 1"

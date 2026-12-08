@@ -18,12 +18,12 @@
 
 namespace tool_mucohort\local;
 
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 use stdClass;
 
 /**
- * Exceptions of advanced cohorts - forced and blocked users.
+ * Exceptions of rule-based cohorts - forced and blocked users.
  *
  * Use only in exceptional cases or during cohort type migration.
  * Forcing adds the user immediately, blocking removes the user immediately.
@@ -54,11 +54,11 @@ final class exception {
     /**
      * Returns exception of user.
      *
-     * @param advanced $cohort
+     * @param rules $cohort
      * @param int $userid
      * @return stdClass|null
      */
-    public static function get_record(advanced $cohort, int $userid): ?stdClass {
+    public static function get_record(rules $cohort, int $userid): ?stdClass {
         global $DB;
         $params = ['mucohortid' => $cohort->get_mucohort()->id, 'userid' => $userid];
         return $DB->get_record('tool_mucohort_exception', $params) ?: null;
@@ -67,13 +67,13 @@ final class exception {
     /**
      * Add or update exception and apply it to the membership.
      *
-     * @param advanced $cohort
+     * @param rules $cohort
      * @param int $userid
      * @param int $type TYPE_FORCED or TYPE_BLOCKED
      * @param string|null $reason optional plain text reason
      * @return stdClass exception record
      */
-    public static function set(advanced $cohort, int $userid, int $type, ?string $reason): stdClass {
+    public static function set(rules $cohort, int $userid, int $type, ?string $reason): stdClass {
         global $DB, $USER;
 
         if ($type !== self::TYPE_FORCED && $type !== self::TYPE_BLOCKED) {
@@ -139,11 +139,11 @@ final class exception {
     /**
      * Returns number of exceptions of given type.
      *
-     * @param advanced $cohort
+     * @param rules $cohort
      * @param int $type
      * @return int
      */
-    public static function count(advanced $cohort, int $type): int {
+    public static function count(rules $cohort, int $type): int {
         global $DB;
         return $DB->count_records('tool_mucohort_exception', ['mucohortid' => $cohort->get_mucohort()->id, 'type' => $type]);
     }

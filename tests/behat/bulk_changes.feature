@@ -79,7 +79,7 @@ Feature: Bulk changes of cohort members and exceptions
       | User 1     |
     And I should not see "User 2" in the ".tool_mureport-table" "css_element"
 
-  Scenario: Admin changes members and exceptions of a curated cohort in bulk
+  Scenario: Admin changes members of a curated cohort in bulk
     Given I log in as "admin"
     And I visit "/admin/tool/mucohort/index.php"
     And I press "Create cohort"
@@ -104,6 +104,17 @@ Feature: Bulk changes of cohort members and exceptions
       | Full name  |
       | User 1     |
 
+  Scenario: Admin changes exceptions of a rule-based cohort in bulk
+    Given I log in as "admin"
+    And I visit "/admin/tool/mucohort/index.php"
+    And I press "Create cohort"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Type | rules |
+    And I click on "Continue" "button" in the "dialog[open]" "css_element"
+    And I set the following muform fields in the "dialog[open]" "css_element":
+      | Name             | Rules 1   |
+      | Candidate cohort | Candidate |
+    And I click on "Create cohort" "button" in the "dialog[open]" "css_element"
     When I click on "Exceptions" "link" in the ".secondary-navigation" "css_element"
     And I click on "Cohort actions" "button"
     And I click on "Bulk changes" "link"

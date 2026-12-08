@@ -207,11 +207,10 @@ final class renderer extends \plugin_renderer_base {
             $details->add(get_string('maxmembers', 'tool_mucohort'), $cohort->format_maxmembers());
         }
 
-        $blocked = (string)exception::count($cohort, exception::TYPE_BLOCKED);
-        $url = new url('/admin/tool/mucohort/cohort_exceptions.php', ['id' => $cohort->get_id()]);
-        $details->add(get_string('members_blocked', 'tool_mucohort'), html_writer::link($url, $blocked));
-
         if ($cohort instanceof rules) {
+            $blocked = (string)exception::count($cohort, exception::TYPE_BLOCKED);
+            $url = new url('/admin/tool/mucohort/cohort_exceptions.php', ['id' => $cohort->get_id()]);
+            $details->add(get_string('members_blocked', 'tool_mucohort'), html_writer::link($url, $blocked));
             $url = new url('/admin/tool/mucohort/cohort_sync.php', ['id' => $cohort->get_id()]);
             $summary = \tool_mucohort\local\sync::get_summary($cohort);
             $details->add(get_string('sync_last', 'tool_mucohort'), html_writer::link($url, $summary));

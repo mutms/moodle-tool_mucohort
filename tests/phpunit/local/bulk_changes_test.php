@@ -24,6 +24,7 @@ use tool_mucohort\local\exception;
 use tool_mucohort\local\bulk_changes;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
+use tool_mucohort\local\type\rules;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -149,25 +150,18 @@ final class bulk_changes_test extends \advanced_testcase {
             $users[$i] = $this->getDataGenerator()->create_user(['username' => 'user' . $i]);
             cohort_add_member($candidate->id, $users[$i]->id);
         }
-        $outsider = $this->getDataGenerator()->create_user(['username' => 'outsider']);
-        exception::set($cohort, $users[1]->id, exception::TYPE_BLOCKED, null);
-        exception::set($cohort, $users[2]->id, exception::TYPE_FORCED, null);
+        $this->getDataGenerator()->create_user(['username' => 'outsider']);
+        cohort_add_member($cohort->get_id(), $users[2]->id);
 
         $this->assertSame(
-            [
-                bulk_changes::ACTION_ADD,
-                bulk_changes::ACTION_REMOVE,
-                bulk_changes::ACTION_FORCE,
-                bulk_changes::ACTION_BLOCK,
-                bulk_changes::ACTION_UNEXCEPT,
-            ],
+            [bulk_changes::ACTION_ADD, bulk_changes::ACTION_REMOVE],
             array_keys(bulk_changes::get_actions($cohort))
         );
 
         $identifiers = ['user0', 'user1', 'user2', 'user3', 'outsider'];
         $check = bulk_changes::check($cohort, $identifiers, bulk_changes::IDENTIFIER_USERNAME, bulk_changes::ACTION_ADD);
         $results = array_map(fn($o) => $o->result, $check->outcomes);
-        $this->assertSame(['ok', 'notallowed', 'already', 'ok', 'notallowed'], $results);
+        $this->assertSame(['ok', 'ok', 'already', 'ok', 'notallowed'], $results);
         $this->assertNull($check->capacity);
 
         // Member limit refuses the whole addition.
@@ -193,18 +187,49 @@ final class bulk_changes_test extends \advanced_testcase {
         $cohort = base::fetch($cohort->get_id());
         $this->assertSame(2, bulk_changes::import($cohort, $state));
 
-        // Forced users are not removed.
         $state['rows'] = [['user0'], ['user2']];
         $state['action'] = bulk_changes::ACTION_REMOVE;
         $check = bulk_changes::check($cohort, ['user0', 'user2'], bulk_changes::IDENTIFIER_USERNAME, bulk_changes::ACTION_REMOVE);
-        $this->assertSame(['ok', 'notallowed'], array_map(fn($o) => $o->result, $check->outcomes));
-        $this->assertSame(1, bulk_changes::import($cohort, $state));
-        $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $users[2]->id]));
+        $this->assertSame(['ok', 'ok'], array_map(fn($o) => $o->result, $check->outcomes));
+        $this->assertSame(2, bulk_changes::import($cohort, $state));
+        $this->assertFalse($DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $users[2]->id]));
+        $this->assertSame(1, $DB->count_records('cohort_members', ['cohortid' => $cohort->get_id()]));
+    }
+
+    public function test_rules(): void {
+        global $DB;
+
+        $this->setAdminUser();
+        $candidate = $this->getDataGenerator()->create_cohort();
+        $cohort = rules::create((object)[
+            'contextid' => \core\context\system::instance()->id,
+            'name' => 'Rules',
+            'candidatecohortid' => $candidate->id,
+        ]);
+        $users = [];
+        for ($i = 0; $i < 5; $i++) {
+            $users[$i] = $this->getDataGenerator()->create_user(['username' => 'user' . $i]);
+            cohort_add_member($candidate->id, $users[$i]->id);
+        }
+        $outsider = $this->getDataGenerator()->create_user(['username' => 'outsider']);
+        cohort_add_member($cohort->get_id(), $users[3]->id);
+        exception::set($cohort, $users[1]->id, exception::TYPE_BLOCKED, null);
+        exception::set($cohort, $users[2]->id, exception::TYPE_FORCED, null);
+
+        $this->assertSame(
+            [bulk_changes::ACTION_FORCE, bulk_changes::ACTION_BLOCK, bulk_changes::ACTION_UNEXCEPT],
+            array_keys(bulk_changes::get_actions($cohort))
+        );
 
         // Exceptions ignore the candidate cohort, the reason is stored.
-        $state['rows'] = [['user1'], ['user3'], ['outsider']];
-        $state['action'] = bulk_changes::ACTION_FORCE;
-        $state['reason'] = 'Teachers';
+        $state = [
+            'rows' => [['user1'], ['user3'], ['outsider']],
+            'headers' => false,
+            'column' => 0,
+            'action' => bulk_changes::ACTION_FORCE,
+            'identifiertype' => bulk_changes::IDENTIFIER_USERNAME,
+            'reason' => 'Teachers',
+        ];
         $check = bulk_changes::check($cohort, ['user1', 'user2', 'outsider'], bulk_changes::IDENTIFIER_USERNAME, bulk_changes::ACTION_FORCE);
         $this->assertSame(['ok', 'already', 'ok'], array_map(fn($o) => $o->result, $check->outcomes));
         $this->assertSame(3, bulk_changes::import($cohort, $state));

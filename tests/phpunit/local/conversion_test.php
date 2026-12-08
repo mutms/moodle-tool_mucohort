@@ -65,9 +65,7 @@ final class conversion_test extends \advanced_testcase {
         $mucohortid = $cohort->get_mucohort()->id;
         $DB->insert_record('tool_mucohort_access', ['mucohortid' => $mucohortid, 'userid' => $user1->id,
             'managemembers' => 1, 'manageexceptions' => 0, 'timecreated' => time(), 'timemodified' => time()]);
-        $DB->insert_record('tool_mucohort_exception', ['mucohortid' => $mucohortid, 'userid' => $user2->id,
-            'type' => 2, 'timecreated' => time(), 'timemodified' => time()]);
-        $this->assertSame(['convert_loss_access' => 1, 'convert_loss_exceptions' => 1], conversion::get_losses($cohort, standard::TYPE));
+        $this->assertSame(['convert_loss_access' => 1], conversion::get_losses($cohort, standard::TYPE));
 
         $cohort = conversion::convert($cohort, standard::TYPE);
         $this->assertInstanceOf(standard::class, $cohort);
@@ -76,7 +74,6 @@ final class conversion_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('tool_mucohort', ['id' => $mucohortid]));
         $this->assertFalse($DB->record_exists('tool_mucohort_curated', ['mucohortid' => $mucohortid]));
         $this->assertFalse($DB->record_exists('tool_mucohort_access', ['mucohortid' => $mucohortid]));
-        $this->assertFalse($DB->record_exists('tool_mucohort_exception', ['mucohortid' => $mucohortid]));
         $this->assertSame([], conversion::get_losses($cohort, curated::TYPE));
 
         try {
@@ -135,13 +132,12 @@ final class conversion_test extends \advanced_testcase {
         ]);
         cohort_add_member($curated->get_id(), $user1->id);
         cohort_add_member($curated->get_id(), $user2->id);
-        exception::set($curated, $user2->id, exception::TYPE_BLOCKED, null);
-        cohort_add_member($curated->get_id(), $user2->id);
         $mucohortid = $curated->get_mucohort()->id;
+        \tool_mucohort\local\access::set($curated, $user1->id, ['viewmembers', 'managemembers'], false);
 
         $this->assertSame(['convert_loss_maxmembers' => 10], conversion::get_losses($curated, rules::TYPE));
 
-        // Curated to rule-based keeps access, exceptions and candidate cohort, no rules are active.
+        // Curated to rule-based keeps access and candidate cohort, no rules are active.
         $sink = $this->redirectEvents();
         $cohort = conversion::convert($curated, rules::TYPE, (object)['synctype' => rules::SYNCTYPE_ADDONLY, 'seedforced' => true]);
         $events = $sink->get_events();
@@ -153,12 +149,18 @@ final class conversion_test extends \advanced_testcase {
         $this->assertSame(rules::STATE_INACTIVE, $cohort->get_state());
         $this->assertFalse($DB->record_exists('tool_mucohort_curated', ['mucohortid' => $mucohortid]));
         $this->assertSame(2, $DB->count_records('cohort_members', ['cohortid' => $cohort->get_id()]));
-        // Members are added as forced users, existing blocked user stays blocked.
+        // Members are added as forced users.
         $this->assertSame(exception::TYPE_FORCED, (int)exception::get_record($cohort, (int)$user1->id)->type);
-        $this->assertSame(exception::TYPE_BLOCKED, (int)exception::get_record($cohort, (int)$user2->id)->type);
+        $this->assertSame(exception::TYPE_FORCED, (int)exception::get_record($cohort, (int)$user2->id)->type);
         $this->assertInstanceOf(\tool_mucohort\event\cohort_converted::class, $events[0]);
 
-        // Rule-based to curated drops rules and history.
+        // Access permissions not supported by the new type are revoked.
+        $access = $DB->get_record('tool_mucohort_access', ['mucohortid' => $mucohortid, 'userid' => $user1->id]);
+        $this->assertSame('1', (string)$access->viewmembers);
+        $this->assertSame('0', (string)$access->managemembers);
+        $DB->set_field('tool_mucohort_access', 'manageexceptions', 1, ['id' => $access->id]);
+
+        // Rule-based to curated drops rules, exceptions and history.
         $ruleset = new \tool_mucohort\local\ruleset();
         $ruleset->add_rule(\tool_mucohort\local\rule\base::KIND_INCLUDE, 'tool_mucohort:allusers', []);
         $cohort->set_pending_ruleset($ruleset);
@@ -166,7 +168,7 @@ final class conversion_test extends \advanced_testcase {
         $cohort->set_pending_ruleset($ruleset);
         \tool_mucohort\local\sync::run($cohort, new \null_progress_trace());
         $this->assertSame(
-            ['convert_loss_rules' => 2, 'convert_loss_synchistory' => 1],
+            ['convert_loss_rules' => 2, 'convert_loss_exceptions' => 2, 'convert_loss_synchistory' => 1],
             conversion::get_losses($cohort, curated::TYPE)
         );
 
@@ -182,7 +184,10 @@ final class conversion_test extends \advanced_testcase {
         $this->assertNull($cohort->get_curated()->maxmembers);
         $this->assertFalse($DB->record_exists('tool_mucohort_rules', ['mucohortid' => $mucohortid]));
         $this->assertFalse($DB->record_exists('tool_mucohort_sync', ['mucohortid' => $mucohortid]));
-        $this->assertSame(2, exception::count($cohort, exception::TYPE_FORCED) + exception::count($cohort, exception::TYPE_BLOCKED));
+        $this->assertFalse($DB->record_exists('tool_mucohort_exception', ['mucohortid' => $mucohortid]));
+        $access = $DB->get_record('tool_mucohort_access', ['id' => $access->id]);
+        $this->assertSame('1', (string)$access->viewmembers);
+        $this->assertSame('0', (string)$access->manageexceptions);
 
         // Standard to rule-based and back.
         $standard = conversion::convert($cohort, standard::TYPE);
@@ -194,7 +199,7 @@ final class conversion_test extends \advanced_testcase {
         $standard = conversion::convert($cohort, standard::TYPE);
         $this->assertSame('', $standard->get_cohort()->component);
         $this->assertFalse($DB->record_exists('tool_mucohort', ['cohortid' => $standard->get_id()]));
-        // The blocked user was removed by the sync above, conversions never change membership.
-        $this->assertSame(1, $DB->count_records('cohort_members', ['cohortid' => $standard->get_id()]));
+        // Conversions never change membership.
+        $this->assertSame(2, $DB->count_records('cohort_members', ['cohortid' => $standard->get_id()]));
     }
 }

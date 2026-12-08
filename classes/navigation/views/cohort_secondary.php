@@ -83,7 +83,7 @@ final class cohort_secondary extends \core\navigation\views\secondary {
         }
 
         // Exceptions are always the second last tab, right before members.
-        if ($cohort instanceof \tool_mucohort\local\type\advanced && $cohort->can_view_members()) {
+        if ($cohort instanceof \tool_mucohort\local\type\rules && $cohort->can_view_members()) {
             $url = new url('/admin/tool/mucohort/cohort_exceptions.php', ['id' => $cohort->get_id()]);
             $name = get_string('tab_exceptions', 'tool_mucohort');
             $this->add($name, $url, \navigation_node::TYPE_SETTING, null, 'cohort_exceptions');

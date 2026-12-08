@@ -117,7 +117,6 @@ final class curated extends advanced {
             'usecohort' => get_string('access_usecohort', 'tool_mucohort'),
             'viewmembers' => get_string('access_viewmembers', 'tool_mucohort'),
             'managemembers' => get_string('access_managemembers', 'tool_mucohort'),
-            'manageexceptions' => get_string('access_manageexceptions', 'tool_mucohort'),
         ];
     }
 
@@ -134,7 +133,7 @@ final class curated extends advanced {
     /**
      * SQL condition on user table alias "u" for users that may be added as new members.
      *
-     * New members must not be members already, must not be blocked, must be in the candidate cohort
+     * New members must not be members already, must be in the candidate cohort
      * if set (a deleted candidate cohort blocks all additions) and must not belong to other tenants.
      *
      * @return \tool_mulib\local\sql
@@ -146,11 +145,6 @@ final class curated extends advanced {
         $conditions[] = new \tool_mulib\local\sql(
             "NOT EXISTS (SELECT 'x' FROM {cohort_members} ncm WHERE ncm.cohortid = ? AND ncm.userid = u.id)",
             [$this->cohort->id]
-        );
-        $conditions[] = new \tool_mulib\local\sql(
-            "NOT EXISTS (SELECT 'x' FROM {tool_mucohort_exception} nce
-                          WHERE nce.mucohortid = ? AND nce.userid = u.id AND nce.type = ?)",
-            [$mucohort->id, \tool_mucohort\local\exception::TYPE_BLOCKED]
         );
         if ($mucohort->candidatecohortid) {
             $conditions[] = new \tool_mulib\local\sql(
@@ -213,21 +207,7 @@ final class curated extends advanced {
     }
 
     #[\Override]
-    public function get_removable_member_sql(): \tool_mulib\local\sql {
-        // Forced users must not be removed directly.
-        return new \tool_mulib\local\sql(
-            "NOT EXISTS (SELECT 'x' FROM {tool_mucohort_exception} rce
-                          WHERE rce.mucohortid = ? AND rce.userid = u.id AND rce.type = ?)",
-            [$this->mucohort->id, \tool_mucohort\local\exception::TYPE_FORCED]
-        );
-    }
-
-    #[\Override]
     public function remove_member(int $userid): void {
-        $exception = \tool_mucohort\local\exception::get_record($this, $userid);
-        if ($exception && $exception->type == \tool_mucohort\local\exception::TYPE_FORCED) {
-            throw new \core\exception\moodle_exception('error_memberforced', 'tool_mucohort');
-        }
         \tool_mucohort\local\membership_writer::remove_member($this->get_id(), $userid);
     }
 

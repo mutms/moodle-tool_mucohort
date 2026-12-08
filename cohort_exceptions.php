@@ -18,7 +18,7 @@
 // phpcs:disable moodle.Commenting.InlineComment.TypeHintingMatch
 
 /**
- * Exceptions of advanced cohort.
+ * Exceptions of rule-based cohort.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
@@ -26,8 +26,8 @@
  */
 
 use tool_mucohort\local\management;
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 use tool_mulib\output\header_actions;
 use tool_mulib\output\muform\dialog\button;
 use core\url;
@@ -43,7 +43,7 @@ require_login();
 
 $cohort = base::fetch($id);
 $context = $cohort->get_context();
-if (!($cohort instanceof advanced) || !$cohort->can_view_members()) {
+if (!($cohort instanceof rules) || !$cohort->can_view_members()) {
     throw new required_capability_exception($context, 'tool/mucohort:viewmembers', 'nopermissions', '');
 }
 

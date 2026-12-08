@@ -24,6 +24,7 @@ use tool_mucohort\local\access;
 use tool_mucohort\local\management;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
+use tool_mucohort\local\type\rules;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -157,9 +158,16 @@ final class access_test extends \advanced_testcase {
         $this->assertTrue($cohort->can_manage_members());
         $this->assertFalse($cohort->can_manage_exceptions());
 
+        // Exceptions are supported in rule-based cohorts only.
         access::set($cohort, $user->id, ['viewmembers', 'manageexceptions'], false);
-        $this->assertTrue($cohort->can_manage_exceptions());
+        $this->assertFalse($cohort->can_manage_exceptions());
         $this->assertFalse($cohort->can_manage_members());
+        $rules = rules::create((object)['contextid' => $catcontext->id, 'name' => 'Rules']);
+        access::set($rules, $user->id, ['viewmembers'], false);
+        $this->assertFalse($rules->can_manage_exceptions());
+        access::set($rules, $user->id, ['viewmembers', 'manageexceptions'], false);
+        $this->assertTrue($rules->can_manage_exceptions());
+        $this->assertFalse($rules->can_manage_members());
 
         // Curator alone grants nothing beyond finding the cohort.
         access::set($cohort, $user->id, [], true);
@@ -179,7 +187,8 @@ final class access_test extends \advanced_testcase {
         role_assign($roleid, $other->id, $catcontext);
         $this->assertTrue($cohort->can_view_members());
         $this->assertTrue($cohort->can_manage_members());
-        $this->assertTrue($cohort->can_manage_exceptions());
+        $this->assertFalse($cohort->can_manage_exceptions());
+        $this->assertTrue($rules->can_manage_exceptions());
         $this->assertTrue($cohort->can_manage_access());
         $this->assertFalse($cohort->can_use());
 

@@ -111,6 +111,8 @@ final class rules extends advanced {
         $DB->delete_records('tool_mucohort_sync', ['mucohortid' => $mucohortid]);
         $DB->delete_records('tool_mucohort_rules', ['mucohortid' => $mucohortid]);
         \tool_mucohort\local\profilefield_util::update_references($mucohortid);
+        // Exceptions are supported in rule-based cohorts only.
+        $DB->delete_records('tool_mucohort_exception', ['mucohortid' => $mucohortid]);
     }
 
     #[\Override]
@@ -451,6 +453,23 @@ final class rules extends advanced {
         return $DB->count_records_sql($sql->sql, $sql->params);
     }
 
+    #[\Override]
+    public function can_manage_exceptions(): bool {
+        if (has_capability('tool/mucohort:manageexceptions', $this->get_context())) {
+            return true;
+        }
+        return \tool_mucohort\local\access::has_flag($this, 'manageexceptions');
+    }
+
+    #[\Override]
+    public function get_access_flags(): array {
+        return [
+            'usecohort' => get_string('access_usecohort', 'tool_mucohort'),
+            'viewmembers' => get_string('access_viewmembers', 'tool_mucohort'),
+            'manageexceptions' => get_string('access_manageexceptions', 'tool_mucohort'),
+        ];
+    }
+
     /**
      * Can the current user edit and approve rules?
      *
@@ -492,6 +511,11 @@ final class rules extends advanced {
         $value = \core\output\html_writer::link($url, get_string('rules_state_' . $state, 'tool_mucohort'));
         $details->add(get_string('rules_state', 'tool_mucohort'), $value);
         $details->add(get_string('rules_synctype', 'tool_mucohort'), self::get_synctypes()[$this->get_synctype()]);
+        $a = (object)[
+            'forced' => exception::count($this, exception::TYPE_FORCED),
+            'blocked' => exception::count($this, exception::TYPE_BLOCKED),
+        ];
+        $details->add(get_string('tab_exceptions', 'tool_mucohort'), get_string('exceptions_count', 'tool_mucohort', $a));
         // Schedule settings do not matter when sync does not change membership.
         if ($this->get_synctype() !== self::SYNCTYPE_NONE) {
             $details->add(get_string('rules_syncinterval', 'tool_mucohort'), $this->format_schedule());

@@ -24,8 +24,8 @@ use tool_mureport\mureport\entity\user;
 use tool_mureport\mureport\join;
 use tool_mureport\mureport\row;
 use tool_mureport\mureport\system_report;
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 use tool_mulib\local\sql;
 use core\exception\invalid_parameter_exception;
 use core\lang_string;
@@ -33,7 +33,7 @@ use core\url;
 use stdClass;
 
 /**
- * Forced and blocked users of an advanced cohort, for viewers of cohort members.
+ * Forced and blocked users of a rule-based cohort, for viewers of cohort members.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
@@ -66,7 +66,7 @@ final class exceptions extends system_report {
             throw new invalid_parameter_exception('Invalid cohort');
         }
         $cohort = base::from_record($record);
-        if (!$cohort instanceof advanced) {
+        if (!$cohort instanceof rules) {
             throw new invalid_parameter_exception('Invalid cohort');
         }
         return $cohort;

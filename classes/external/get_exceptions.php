@@ -24,11 +24,11 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use tool_mucohort\local\exception;
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 
 /**
- * Returns forced and blocked users of an advanced cohort.
+ * Returns forced and blocked users of a rule-based cohort.
  *
  * Reasons are returned only to users who may manage exceptions.
  *
@@ -62,8 +62,8 @@ final class get_exceptions extends external_api {
         $cohort = base::fetch($cohortid);
         $context = $cohort->get_context();
         self::validate_context($context);
-        if (!($cohort instanceof advanced)) {
-            throw new \core\exception\invalid_parameter_exception('Exceptions are supported in advanced cohorts only');
+        if (!($cohort instanceof rules)) {
+            throw new \core\exception\invalid_parameter_exception('Exceptions are supported in rule-based cohorts only');
         }
         if (!$cohort->can_view_members()) {
             throw new \core\exception\required_capability_exception($context, 'tool/mucohort:viewmembers', 'nopermissions', '');

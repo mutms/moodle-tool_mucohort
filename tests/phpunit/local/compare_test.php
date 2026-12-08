@@ -21,7 +21,6 @@
 namespace tool_mucohort\phpunit\local;
 
 use tool_mucohort\local\compare;
-use tool_mucohort\local\exception;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -83,6 +82,62 @@ final class compare_test extends \advanced_testcase {
         $this->assertSame(0, $compare->count(compare::MODE_EXTRA));
     }
 
+    public function test_standard_new_member_restrictions(): void {
+        global $DB;
+
+        $target = $this->getDataGenerator()->create_cohort();
+        $other = $this->getDataGenerator()->create_cohort();
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user(['confirmed' => 0]);
+        cohort_add_member($other->id, $user1->id);
+        cohort_add_member($other->id, $user2->id);
+        cohort_add_member($other->id, guest_user()->id);
+
+        $cohort = base::fetch($target->id);
+        $compare = new compare($cohort, [$other->id]);
+        // Unconfirmed users and guest are never added.
+        $this->assertSame(['missing' => 3, 'addable' => 1, 'capacity' => null], $compare->get_add_plan());
+        $this->assertTrue(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user1->id));
+        $this->assertFalse(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user2->id));
+        $this->assertSame(1, $compare->add_missing());
+        $this->assertSame(1, $DB->count_records('cohort_members', ['cohortid' => $target->id]));
+    }
+
+    public function test_standard_tenant(): void {
+        global $DB;
+
+        if (!\tool_mulib\local\mulib::is_mutenancy_available()) {
+            $this->markTestSkipped('tenant support not available');
+        }
+        \tool_mutenancy\local\tenancy::activate();
+
+        /** @var \tool_mutenancy_generator $tenantgenerator */
+        $tenantgenerator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
+        $tenant1 = $tenantgenerator->create_tenant();
+        $tenant2 = $tenantgenerator->create_tenant();
+        $catcontext = \core\context\coursecat::instance($tenant1->categoryid);
+
+        $user0 = $this->getDataGenerator()->create_user();
+        $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
+        $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $target = $this->getDataGenerator()->create_cohort(['contextid' => $catcontext->id]);
+        $other = $this->getDataGenerator()->create_cohort();
+        foreach ([$user0, $user1, $user2] as $user) {
+            cohort_add_member($other->id, $user->id);
+        }
+
+        $cohort = base::fetch($target->id);
+        $compare = new compare($cohort, [$other->id]);
+        // Only tenant related users are added, the same as in user pickers and bulk changes.
+        $this->assertSame(['missing' => 3, 'addable' => 1, 'capacity' => null], $compare->get_add_plan());
+        $this->assertTrue(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user1->id));
+        $this->assertFalse(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user0->id));
+        $this->assertFalse(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user2->id));
+        $this->assertSame(1, $compare->add_missing());
+        $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $target->id, 'userid' => $user1->id]));
+        $this->assertSame(1, $DB->count_records('cohort_members', ['cohortid' => $target->id]));
+    }
+
     public function test_curated(): void {
         global $DB;
 
@@ -104,15 +159,13 @@ final class compare_test extends \advanced_testcase {
         cohort_add_member($other->id, $users[1]->id);
         cohort_add_member($other->id, $users[2]->id);
         cohort_add_member($other->id, $outsider->id);
-        exception::set($target, $users[1]->id, exception::TYPE_BLOCKED, null);
-        exception::set($target, $users[4]->id, exception::TYPE_FORCED, null);
+        cohort_add_member($target->get_id(), $users[4]->id);
         cohort_add_member($target->get_id(), $users[5]->id);
 
         $compare = new compare($target, [$other->id]);
-        // Outsider is not in candidate cohort and user 1 is blocked.
-        $this->assertSame(['missing' => 4, 'addable' => 2, 'capacity' => null], $compare->get_add_plan());
-        // Forced user 4 cannot be removed.
-        $this->assertSame(['extra' => 2, 'removable' => 1], $compare->get_remove_plan());
+        // Outsider is not in candidate cohort.
+        $this->assertSame(['missing' => 4, 'addable' => 3, 'capacity' => null], $compare->get_add_plan());
+        $this->assertSame(['extra' => 2, 'removable' => 2], $compare->get_remove_plan());
 
         // Member limit refuses the whole addition.
         $target->update((object)['maxmembers' => 3]);
@@ -128,9 +181,9 @@ final class compare_test extends \advanced_testcase {
 
         $target->update((object)['maxmembers' => null]);
         $compare = new compare(base::fetch($target->get_id()), [$other->id]);
-        $this->assertSame(2, $compare->add_missing());
-        $this->assertSame(1, $compare->remove_extra());
-        $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $target->get_id(), 'userid' => $users[4]->id]));
+        $this->assertSame(3, $compare->add_missing());
+        $this->assertSame(2, $compare->remove_extra());
+        $this->assertFalse($DB->record_exists('cohort_members', ['cohortid' => $target->get_id(), 'userid' => $users[4]->id]));
         $this->assertFalse($DB->record_exists('cohort_members', ['cohortid' => $target->get_id(), 'userid' => $users[5]->id]));
         $this->assertFalse($DB->record_exists('cohort_members', ['cohortid' => $target->get_id(), 'userid' => $outsider->id]));
     }

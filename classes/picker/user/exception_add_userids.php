@@ -18,20 +18,20 @@
 
 namespace tool_mucohort\picker\user;
 
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 use tool_mulib\local\sql;
 
 /**
- * Users for new exceptions of an advanced cohort.
+ * Users for new exceptions of a rule-based cohort.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class exception_add_userids extends \tool_mulib\picker\user\base {
-    /** @var advanced */
-    private advanced $cohort;
+    /** @var rules */
+    private rules $cohort;
 
     /**
      * Constructor.
@@ -43,7 +43,7 @@ final class exception_add_userids extends \tool_mulib\picker\user\base {
         private readonly int $cohortid
     ) {
         $cohort = base::fetch($cohortid);
-        if (!($cohort instanceof advanced) || !$cohort->can_manage_exceptions()) {
+        if (!($cohort instanceof rules) || !$cohort->can_manage_exceptions()) {
             throw new \core\exception\required_capability_exception(
                 $cohort->get_context(),
                 'tool/mucohort:manageexceptions',

@@ -116,7 +116,7 @@ abstract class advanced extends base {
     #[\Override]
     public function move(int $contextid): void {
         parent::move($contextid);
-        // Roles in cohort context follow the cohort.
+        // Roles in cohort context follow the cohort, the move form validates they may be assigned in the new context.
         \tool_mucohort\local\role_sync::cohort_moved($this);
     }
 
@@ -170,14 +170,6 @@ abstract class advanced extends base {
         return has_capability('tool/mucohort:manageroles', $this->get_context());
     }
 
-    #[\Override]
-    public function can_manage_exceptions(): bool {
-        if (has_capability('tool/mucohort:manageexceptions', $this->get_context())) {
-            return true;
-        }
-        return access::has_flag($this, 'manageexceptions');
-    }
-
     /**
      * Returns access record flags supported by this type.
      *
@@ -187,7 +179,6 @@ abstract class advanced extends base {
         return [
             'usecohort' => get_string('access_usecohort', 'tool_mucohort'),
             'viewmembers' => get_string('access_viewmembers', 'tool_mucohort'),
-            'manageexceptions' => get_string('access_manageexceptions', 'tool_mucohort'),
         ];
     }
 
@@ -207,14 +198,10 @@ abstract class advanced extends base {
     #[\Override]
     public function add_overview_details(\tool_mulib\output\entity_details $details): void {
         $curator = access::get_curator($this);
-        $value = $curator ? s(fullname($curator)) : get_string('curator_none', 'tool_mucohort');
-        $details->add(get_string('curator', 'tool_mucohort'), $value);
-
-        $a = (object)[
-            'forced' => \tool_mucohort\local\exception::count($this, \tool_mucohort\local\exception::TYPE_FORCED),
-            'blocked' => \tool_mucohort\local\exception::count($this, \tool_mucohort\local\exception::TYPE_BLOCKED),
-        ];
-        $details->add(get_string('tab_exceptions', 'tool_mucohort'), get_string('exceptions_count', 'tool_mucohort', $a));
+        if ($curator) {
+            $url = new \core\url('/user/profile.php', ['id' => $curator->id]);
+            $details->add(get_string('curator', 'tool_mucohort'), \core\output\html_writer::link($url, s(fullname($curator))));
+        }
 
         $details->add(get_string('candidatecohort', 'tool_mucohort'), self::format_candidate_cohort($this->mucohort, true));
     }

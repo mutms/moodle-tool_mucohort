@@ -25,6 +25,7 @@ use core_external\external_value;
 use tool_mucohort\local\bulk_changes;
 use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 
 /**
  * Base of web services that change members or exceptions of a list of users.
@@ -54,8 +55,10 @@ abstract class bulk_change_api extends external_api {
         if (!isset(bulk_changes::get_actions($cohort)[$action])) {
             if (in_array($action, [bulk_changes::ACTION_ADD, bulk_changes::ACTION_REMOVE], true)) {
                 $capability = ($cohort instanceof advanced) ? 'tool/mucohort:managemembers' : 'moodle/cohort:assign';
-            } else {
+            } else if ($cohort instanceof rules) {
                 $capability = 'tool/mucohort:manageexceptions';
+            } else {
+                throw new \core\exception\invalid_parameter_exception('Exceptions are supported in rule-based cohorts only');
             }
             throw new \core\exception\required_capability_exception($context, $capability, 'nopermissions', '');
         }

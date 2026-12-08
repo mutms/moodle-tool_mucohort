@@ -78,6 +78,20 @@ echo $OUTPUT->header();
 $details = new \tool_mulib\output\entity_details();
 $details->add(get_string('name', 'core_cohort'), format_string($record->name, true, ['context' => $context]));
 $details->add(get_string('idnumber', 'core_cohort'), s((string)$record->idnumber));
+$description = file_rewrite_pluginfile_urls(
+    $record->description,
+    'pluginfile.php',
+    $context->id,
+    'cohort',
+    'description',
+    $record->id
+);
+$description = format_text($description, $record->descriptionformat, ['context' => $context]);
+$details->add(get_string('description'), $OUTPUT->render(new \tool_mulib\output\expandable_text($description)));
+$details->add(get_string('visible', 'core_cohort'), $record->visible ? get_string('yes') : get_string('no'));
+if (!empty($CFG->allowcohortthemes) && $record->theme !== '') {
+    $details->add(get_string('forcetheme'), s($record->theme));
+}
 
 if ($cohort->is_context_missing()) {
     $contextname = get_string('error_contextmissing', 'tool_mucohort');
@@ -92,23 +106,8 @@ if ($cohort->can_move()) {
 $details->add(get_string('category'), $contextname);
 $details->add(get_string('type', 'tool_mucohort'), s($cohort->get_type_name()));
 $cohort->add_overview_details($details);
-$details->add(get_string('visible', 'core_cohort'), $record->visible ? get_string('yes') : get_string('no'));
-if (!empty($CFG->allowcohortthemes) && $record->theme !== '') {
-    $details->add(get_string('forcetheme'), s($record->theme));
-}
 $memberscount = $DB->count_records('cohort_members', ['cohortid' => $record->id]);
 $details->add(get_string('memberscount', 'core_cohort'), (string)$memberscount);
-
-$description = file_rewrite_pluginfile_urls(
-    $record->description,
-    'pluginfile.php',
-    $context->id,
-    'cohort',
-    'description',
-    $record->id
-);
-$description = format_text($description, $record->descriptionformat, ['context' => $context]);
-$details->add(get_string('description'), $description);
 
 $handler = \core_cohort\customfield\cohort_handler::create();
 foreach ($handler->get_instance_data($record->id) as $data) {

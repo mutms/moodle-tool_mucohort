@@ -88,15 +88,22 @@ final class members_test extends \advanced_testcase {
         $user1 = $this->getDataGenerator()->create_user(['firstname' => 'Anna', 'lastname' => 'Alpha']);
         $user2 = $this->getDataGenerator()->create_user(['firstname' => 'Bob', 'lastname' => 'Beta', 'suspended' => 1]);
         $curated->add_members([$user1->id, $user2->id]);
-        exception::set($curated, (int)$user1->id, exception::TYPE_FORCED, null);
 
         $this->setAdminUser();
         $rows = $this->get_rows(reports\members::make_instance($curated->get_id()));
         $this->assertSame(['Anna Alpha', 'Bob Beta'], $this->get_texts($rows, 'auser:fullname'));
-        $this->assertSame(['Forced', 'No'], $this->get_texts($rows, 'member:forced'));
+        $this->assertArrayNotHasKey('member:forced', $rows[0]['cells']);
         $this->assertSame([false, true], array_column($rows, 'muted'));
-        $this->assertSame([], $this->get_actions($rows[0], 'member:actions'));
+        $this->assertSame(['remove'], $this->get_actions($rows[0], 'member:actions'));
         $this->assertSame(['remove'], $this->get_actions($rows[1], 'member:actions'));
+
+        $rules = rules::create((object)['contextid' => $syscontext->id, 'name' => 'Rules']);
+        cohort_add_member($rules->get_id(), $user2->id);
+        exception::set($rules, (int)$user1->id, exception::TYPE_FORCED, null);
+        $rows = $this->get_rows(reports\members::make_instance($rules->get_id()));
+        $this->assertSame(['Anna Alpha', 'Bob Beta'], $this->get_texts($rows, 'auser:fullname'));
+        $this->assertSame(['Forced', 'No'], $this->get_texts($rows, 'member:forced'));
+        $this->assertSame([], $this->get_actions($rows[0], 'member:actions'));
 
         $standard = $this->getDataGenerator()->create_cohort(['name' => 'Standard']);
         cohort_add_member($standard->id, $user1->id);

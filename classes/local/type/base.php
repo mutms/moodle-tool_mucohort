@@ -377,13 +377,24 @@ abstract class base {
     /**
      * SQL condition on user table alias "u" for users that may be added as new members.
      *
+     * New members must not be members already, must be confirmed real users
+     * and must be related to the tenant of the cohort context if tenants are active.
+     *
      * @return \tool_mulib\local\sql
      */
     public function get_new_member_sql(): \tool_mulib\local\sql {
-        return new \tool_mulib\local\sql(
+        global $CFG;
+        $conditions = [];
+        $conditions[] = new \tool_mulib\local\sql(
             "NOT EXISTS (SELECT 'x' FROM {cohort_members} ncm WHERE ncm.cohortid = ? AND ncm.userid = u.id)",
             [$this->cohort->id]
         );
+        $conditions[] = new \tool_mulib\local\sql('u.deleted = 0 AND u.confirmed = 1 AND u.id <> ?', [(int)$CFG->siteguest]);
+        $tenantwhere = \tool_mulib\local\search_util::get_tenant_related_users_where('u.id', $this->get_context());
+        if ($tenantwhere->sql !== '') {
+            $conditions[] = $tenantwhere;
+        }
+        return \tool_mulib\local\sql::join(' AND ', $conditions);
     }
 
     /**

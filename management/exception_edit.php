@@ -26,8 +26,8 @@
  */
 
 use tool_mucohort\local\exception;
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 use tool_mulib\muform\handler;
 use core\url;
 
@@ -51,7 +51,7 @@ if ($id) {
 
 $cohort = base::fetch($cohortid);
 $context = $cohort->get_context();
-if (!($cohort instanceof advanced) || !$cohort->can_manage_exceptions()) {
+if (!($cohort instanceof rules) || !$cohort->can_manage_exceptions()) {
     throw new required_capability_exception($context, 'tool/mucohort:manageexceptions', 'nopermissions', '');
 }
 

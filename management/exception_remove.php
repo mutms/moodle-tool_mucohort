@@ -26,8 +26,8 @@
  */
 
 use tool_mucohort\local\exception;
-use tool_mucohort\local\type\advanced;
 use tool_mucohort\local\type\base;
+use tool_mucohort\local\type\rules;
 use tool_mulib\muform\handler;
 use core\url;
 
@@ -46,7 +46,7 @@ $user = $DB->get_record('user', ['id' => $record->userid], '*', MUST_EXIST);
 
 $cohort = base::fetch($cohortid);
 $context = $cohort->get_context();
-if (!($cohort instanceof advanced) || !$cohort->can_manage_exceptions()) {
+if (!($cohort instanceof rules) || !$cohort->can_manage_exceptions()) {
     throw new required_capability_exception($context, 'tool/mucohort:manageexceptions', 'nopermissions', '');
 }
 
@@ -68,20 +68,14 @@ $current = [
         ? get_string('exception_remove_forced', 'tool_mucohort')
         : get_string('exception_remove_blocked', 'tool_mucohort'),
 ];
-$canremovemember = ($record->type == exception::TYPE_FORCED && $cohort instanceof \tool_mucohort\local\type\curated
-    && $cohort->can_manage_members());
-$current['removemember'] = 0;
-$form = new \tool_mucohort\local\form\exception_remove($currenturl, $current, ['canremovemember' => $canremovemember]);
+$form = new \tool_mucohort\local\form\exception_remove($currenturl, $current);
 
 if ($form->is_cancelled()) {
     $handler->cancelled($returnurl);
 }
 
-if ($data = $form->get_data()) {
+if ($form->get_data()) {
     exception::remove((int)$record->id);
-    if ($canremovemember && !empty($data->removemember)) {
-        $cohort->remove_member((int)$record->userid);
-    }
     $handler->submitted($returnurl);
 }
 

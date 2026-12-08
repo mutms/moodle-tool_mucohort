@@ -105,7 +105,6 @@ final class conversion {
         $counts = [];
         if ($type === standard::TYPE) {
             $counts['convert_loss_access'] = $DB->count_records('tool_mucohort_access', ['mucohortid' => $mucohort->id]);
-            $counts['convert_loss_exceptions'] = $DB->count_records('tool_mucohort_exception', ['mucohortid' => $mucohort->id]);
             $counts['convert_loss_roles'] = $DB->count_records('tool_mucohort_role', ['mucohortid' => $mucohort->id]);
         }
         if ($cohort instanceof curated) {
@@ -124,6 +123,7 @@ final class conversion {
                 }
             }
             $counts['convert_loss_rules'] = $rules;
+            $counts['convert_loss_exceptions'] = $DB->count_records('tool_mucohort_exception', ['mucohortid' => $mucohort->id]);
             $counts['convert_loss_synchistory'] = $DB->count_records('tool_mucohort_sync', ['mucohortid' => $mucohort->id]);
         }
         return array_filter($counts);
@@ -190,9 +190,19 @@ final class conversion {
             cohort_update_cohort($record);
         }
 
+        $converted = base::fetch($cohort->get_id());
+
+        if ($converted instanceof advanced) {
+            // Revoke access permissions not supported by the new type, they would be hidden but still effective
+            // after another conversion.
+            $supported = array_keys($converted->get_access_flags());
+            foreach (array_diff(access::FLAGS, $supported) as $flag) {
+                $DB->set_field('tool_mucohort_access', $flag, 0, ['mucohortid' => $converted->get_mucohort()->id]);
+            }
+        }
+
         $trans->allow_commit();
 
-        $converted = base::fetch($cohort->get_id());
         \tool_mucohort\event\cohort_converted::create_from_cohort($converted, $from)->trigger();
 
         if ($converted instanceof rules && !empty($options->seedforced)) {

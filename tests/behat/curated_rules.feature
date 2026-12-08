@@ -1,5 +1,5 @@
 @tool @tool_mucohort @javascript @MuTMS
-Feature: Candidate cohort, blocked and forced users are respected in curated cohort UIs
+Feature: Candidate cohort is respected in curated cohort UIs
   Background:
     Given the following "users" exist:
       | username | firstname | lastname | email             |
@@ -30,34 +30,25 @@ Feature: Candidate cohort, blocked and forced users are respected in curated coh
       | Name             | Curated 1 |
       | Candidate cohort | Candidate |
     And I click on "Create cohort" "button" in the "dialog[open]" "css_element"
-    And I click on "Exceptions" "link" in the ".secondary-navigation" "css_element"
-    And I press "Add exceptions"
+    And I click on "Members" "link" in the ".secondary-navigation" "css_element"
+    And I press "Add members"
     And I set the following muform fields in the "dialog[open]" "css_element":
-      | Users     | User 2 |
-      | Exception | 2      |
-    And I click on "Add exceptions" "button" in the "dialog[open]" "css_element"
-    And I press "Add exceptions"
-    And I set the following muform fields in the "dialog[open]" "css_element":
-      | Users     | User 3 |
-      | Exception | 1      |
-    And I click on "Add exceptions" "button" in the "dialog[open]" "css_element"
+      | Users | User 3 |
+    And I click on "Add members" "button" in the "dialog[open]" "css_element"
 
-  Scenario: Members tab respects candidate cohort, blocked and forced users
+  Scenario: Members tab respects candidate cohort
     When I click on "Members" "link" in the ".secondary-navigation" "css_element"
     Then I should see "User 3" in the ".tool_mureport-table" "css_element"
-    And the "Remove member" action should not exist in the "User 3" mureport row
     When I press "Add members"
     And I type "User 5" into the "userids" muform search field
     Then I should see "No results" in the "dialog.tool_mulib-picker-panel" "css_element"
-    And I type "User 2" into the "userids" muform search field
-    And I should see "No results" in the "dialog.tool_mulib-picker-panel" "css_element"
     And I set the following muform fields in the "dialog[open]" "css_element":
       | Users | User 4 |
     And I click on "Add members" "button" in the "dialog[open]" "css_element"
     Then the "Remove member" action should exist in the "User 4" mureport row
-    And the "Remove member" action should not exist in the "User 3" mureport row
+    And the "Remove member" action should exist in the "User 3" mureport row
 
-  Scenario: Compare page respects candidate cohort, blocked and forced users
+  Scenario: Compare page respects candidate cohort
     When I visit "/admin/tool/mucohort/index.php"
     And I click on "Curated 1" "link" in the ".tool_mureport-table" "css_element"
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
@@ -73,21 +64,20 @@ Feature: Candidate cohort, blocked and forced users are respected in curated coh
     Then I should see "Missing (3)"
     And I should see "Extra (2)"
     And the "Add to cohort" action should exist in the "User 1" mureport row
-    And the "Add to cohort" action should not exist in the "User 2" mureport row
+    And the "Add to cohort" action should exist in the "User 2" mureport row
     And the "Add to cohort" action should not exist in the "User 5" mureport row
 
     When I press "Add all missing"
     Then I should see "Missing users: 3" in the "dialog[open]" "css_element"
-    And I should see "Users that cannot be added because of the candidate cohort, blocked users or tenant restrictions: 2" in the "dialog[open]" "css_element"
-    And I should see "Users to be added to this cohort: 1" in the "dialog[open]" "css_element"
+    And I should see "Users that cannot be added because of the candidate cohort or tenant restrictions: 1" in the "dialog[open]" "css_element"
+    And I should see "Users to be added to this cohort: 2" in the "dialog[open]" "css_element"
     And I click on "Cancel" "button" in the "dialog[open]" "css_element"
 
     When I click on "Extra (2)" "link"
     Then the "Remove from cohort" action should exist in the "User 4" mureport row
-    And the "Remove from cohort" action should not exist in the "User 3" mureport row
+    And the "Remove from cohort" action should exist in the "User 3" mureport row
     When I press "Remove all extra"
-    Then I should see "Forced users that are kept: 1" in the "dialog[open]" "css_element"
-    And I should see "Users to be removed from this cohort: 1" in the "dialog[open]" "css_element"
+    Then I should see "Users to be removed from this cohort: 2" in the "dialog[open]" "css_element"
     And I click on "Cancel" "button" in the "dialog[open]" "css_element"
 
     When I click on "Remove from cohort" action in the "User 4" mureport row

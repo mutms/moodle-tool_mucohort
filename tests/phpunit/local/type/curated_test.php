@@ -177,7 +177,6 @@ final class curated_test extends \advanced_testcase {
         $candidate = $this->getDataGenerator()->create_cohort();
         $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated']);
         $user1 = $this->getDataGenerator()->create_user();
-        $user2 = $this->getDataGenerator()->create_user();
         $user3 = $this->getDataGenerator()->create_user();
         $user4 = $this->getDataGenerator()->create_user();
         $this->setAdminUser();
@@ -189,15 +188,12 @@ final class curated_test extends \advanced_testcase {
         $cohort->add_members([$user1->id]);
         $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $user1->id]));
 
-        // Existing members and blocked users cannot be added.
-        \tool_mucohort\local\exception::set($cohort, $user2->id, \tool_mucohort\local\exception::TYPE_BLOCKED, null);
-        foreach ([$user1->id, $user2->id] as $userid) {
-            try {
-                $cohort->add_members([$userid]);
-                $this->fail('Exception expected');
-            } catch (\core\exception\moodle_exception $ex) {
-                $this->assertSame('error_membernotallowed', $ex->errorcode);
-            }
+        // Existing members cannot be added.
+        try {
+            $cohort->add_members([$user1->id]);
+            $this->fail('Exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertSame('error_membernotallowed', $ex->errorcode);
         }
 
         // Candidate cohort limits additions, but never removes.
@@ -242,14 +238,6 @@ final class curated_test extends \advanced_testcase {
         $cohort->update((object)['maxmembers' => 0]);
         $this->assertSame(3, $DB->count_records('cohort_members', ['cohortid' => $cohort->get_id()]));
 
-        // Forced users cannot be removed directly.
-        \tool_mucohort\local\exception::set($cohort, $user5->id, \tool_mucohort\local\exception::TYPE_FORCED, null);
-        try {
-            $cohort->remove_member($user5->id);
-            $this->fail('Exception expected');
-        } catch (\core\exception\moodle_exception $ex) {
-            $this->assertSame('error_memberforced', $ex->errorcode);
-        }
         $cohort->remove_member($user1->id);
         $this->assertFalse($DB->record_exists('cohort_members', ['cohortid' => $cohort->get_id(), 'userid' => $user1->id]));
     }
@@ -264,7 +252,8 @@ final class curated_test extends \advanced_testcase {
         $source = new \tool_mucohort\picker\user\curated_member_add_userids($cohort->get_id());
         $this->assertSame([], $source->validate([(string)$user->id]));
         $this->assertArrayHasKey((string)$user->id, $source->labels([(string)$user->id]));
-        $source = new \tool_mucohort\picker\user\exception_add_userids($cohort->get_id());
+        $rules = \tool_mucohort\local\type\rules::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Rules']);
+        $source = new \tool_mucohort\picker\user\exception_add_userids($rules->get_id());
         $this->assertSame([], $source->validate([(string)$user->id]));
         $standard = $this->getDataGenerator()->create_cohort();
         $source = new \tool_mucohort\picker\user\standard_member_add_userids((int)$standard->id);
@@ -306,7 +295,6 @@ final class curated_test extends \advanced_testcase {
 
         $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated 1']);
         $cohort->add_members([$user0->id, $user1->id, $user2->id, $user3->id]);
-        \tool_mucohort\local\exception::set($cohort, $user3->id, \tool_mucohort\local\exception::TYPE_FORCED, null);
         $this->assertSame([], $cohort->get_other_tenant_memberids());
 
         $cohort->move($catcontext->id);

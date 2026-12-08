@@ -22,6 +22,7 @@ use tool_mulib\muform\element\autocomplete;
 use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
 use tool_mulib\muform\element\info;
+use tool_mulib\muform\element\inforawhtml;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\form;
 use tool_mucohort\muform\autocomplete\cohort_contextid;
@@ -37,6 +38,13 @@ final class cohort_move extends form {
     #[\Override]
     protected function definition(): void {
         $cohort = $this->get_current_data();
+
+        $roles = self::get_cohort_context_roles((int)$cohort['id']);
+        if ($roles) {
+            $info = '<div class="alert alert-warning">' . get_string('cohort_move_roles', 'tool_mucohort')
+                . \html_writer::alist(array_map('s', $roles)) . '</div>';
+            $this->add(new inforawhtml('rolesinfo', '', $info));
+        }
 
         $this->add(new info('name', get_string('name', 'core_cohort')));
 
@@ -54,6 +62,45 @@ final class cohort_move extends form {
         $this->add(new buttons('buttons'));
         $this->add(new submit('submit', get_string('cohort_move', 'tool_mucohort')), 'buttons');
         $this->add(new cancel(), 'buttons');
+    }
+
+    #[\Override]
+    protected function validation(array $data, array &$allerrors): void {
+        if (empty($data['contextid'])) {
+            return;
+        }
+        $roles = self::get_cohort_context_roles((int)$this->get_current_data()['id']);
+        if (!$roles) {
+            return;
+        }
+        // Roles in the cohort context follow the cohort, they must be assignable in the new context.
+        $context = \core\context::instance_by_id((int)$data['contextid']);
+        $missing = array_diff_key($roles, \tool_mucohort\local\role_sync::get_assignable_roles($context));
+        if ($missing) {
+            $allerrors['contextid'][] = get_string('error_move_rolesnotassignable', 'tool_mucohort', implode(', ', $missing));
+        }
+    }
+
+    /**
+     * Returns roles assigned to cohort members in the cohort context.
+     *
+     * @param int $cohortid
+     * @return string[] roleid => role name
+     */
+    private static function get_cohort_context_roles(int $cohortid): array {
+        global $DB;
+
+        $sql = "SELECT r.*
+                  FROM {tool_mucohort_role} mr
+                  JOIN {tool_mucohort} m ON m.id = mr.mucohortid
+                  JOIN {role} r ON r.id = mr.roleid
+                 WHERE m.cohortid = :cohortid AND mr.contextid IS NULL
+              ORDER BY r.sortorder ASC";
+        $result = [];
+        foreach ($DB->get_records_sql($sql, ['cohortid' => $cohortid]) as $role) {
+            $result[(int)$role->id] = role_get_name($role);
+        }
+        return $result;
     }
 
     /**

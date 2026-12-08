@@ -39,7 +39,7 @@ Feature: Member managers of curated cohorts
     And I click on "Members" "link" in the ".secondary-navigation" "css_element"
     And I should see "Candidate cohort"
     And I should see "Maximum number of members"
-    And I should see "Blocked users"
+    And I should not see "Blocked users"
     And I press "Add members"
     Then I should see "Members that can still be added: 1" in the "dialog[open]" "css_element"
     And I type "User 3" into the "userids" muform search field

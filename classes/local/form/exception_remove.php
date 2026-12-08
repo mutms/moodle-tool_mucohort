@@ -20,7 +20,6 @@ namespace tool_mucohort\local\form;
 
 use tool_mulib\muform\element\buttons;
 use tool_mulib\muform\element\cancel;
-use tool_mulib\muform\element\checkbox;
 use tool_mulib\muform\element\info;
 use tool_mulib\muform\element\submit;
 use tool_mulib\muform\form;
@@ -37,23 +36,7 @@ final class exception_remove extends form {
     protected function definition(): void {
         $this->add(new info('fullname', get_string('user')));
         $this->add(new info('exceptiontype', get_string('exception_type', 'tool_mucohort')));
-        if (!empty($this->get_extra_data()['canremovemember'])) {
-            // Forced users of curated cohorts may be removed from the cohort at the same time.
-            $removemember = new checkbox(
-                'removemember',
-                get_string('exception_removemember', 'tool_mucohort'),
-                get_string('exception_removemember_desc', 'tool_mucohort')
-            );
-            $this->add($removemember);
-            $keep = get_string('exception_remove_forced', 'tool_mucohort');
-            $this->add(new info('consequencekeep', get_string('exception_consequence', 'tool_mucohort'), $keep));
-            $remove = get_string('exception_remove_forced_member', 'tool_mucohort');
-            $this->add(new info('consequenceremove', get_string('exception_consequence', 'tool_mucohort'), $remove));
-            $this->get_display_manager()->hide_if('consequencekeep', 'removemember', 'checked');
-            $this->get_display_manager()->hide_if('consequenceremove', 'removemember', 'notchecked');
-        } else {
-            $this->add(new info('consequence', get_string('exception_consequence', 'tool_mucohort')));
-        }
+        $this->add(new info('consequence', get_string('exception_consequence', 'tool_mucohort')));
 
         $this->add(new buttons('buttons'));
         $this->add(new submit('submit', get_string('exception_remove', 'tool_mucohort')), 'buttons');

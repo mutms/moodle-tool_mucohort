@@ -35,7 +35,7 @@ use tool_mucohort\picker\cohort\candidate_cohortid;
  */
 trait cohort_trait {
     /**
-     * Add name and idnumber elements.
+     * Add name, idnumber and description elements.
      */
     protected function add_name_elements(): void {
         $name = new text('name', get_string('name', 'core_cohort'), ['maxlength' => 254, 'width' => 'full']);
@@ -44,10 +44,12 @@ trait cohort_trait {
 
         $idnumber = new text('idnumber', get_string('idnumber', 'core_cohort'), ['type' => 'rawtext', 'maxlength' => 100]);
         $this->add($idnumber);
+
+        $this->add(new editor('description', get_string('description'), -1, false, ['rows' => 9]));
     }
 
     /**
-     * Add visibility, theme and description elements.
+     * Add visibility and theme elements.
      */
     protected function add_settings_elements(): void {
         global $CFG;
@@ -58,6 +60,7 @@ trait cohort_trait {
             ['0' => get_string('visible_hidden', 'tool_mucohort'), '1' => get_string('visible_visible', 'tool_mucohort')],
             ['0' => get_string('visible_hidden_desc', 'tool_mucohort'), '1' => get_string('visible_visible_desc', 'tool_mucohort')]
         );
+        $visible->set_max_columns(2);
         $this->add($visible);
 
         if (!empty($CFG->allowcohortthemes)) {
@@ -65,8 +68,6 @@ trait cohort_trait {
             $themes = array_merge(['' => get_string('forceno')], cohort_get_list_of_themes());
             $this->add(new select('theme', get_string('forcetheme'), array_map('strval', $themes)));
         }
-
-        $this->add(new editor('description', get_string('description'), -1));
     }
 
     /**

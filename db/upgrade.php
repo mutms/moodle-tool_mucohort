@@ -87,5 +87,26 @@ function xmldb_tool_mucohort_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026112653, 'tool', 'mucohort');
     }
 
+    if ($oldversion < 2026120753) {
+        // Exceptions are supported in rule-based cohorts only.
+        $sql = "DELETE FROM {tool_mucohort_exception}
+                 WHERE mucohortid IN (SELECT id FROM {tool_mucohort} WHERE type <> :rules)";
+        $DB->execute($sql, ['rules' => 'rules']);
+
+        // Revoke access permissions not supported by the cohort type, they would be hidden but still effective after conversion.
+        $sql = "UPDATE {tool_mucohort_access}
+                   SET manageexceptions = 0
+                 WHERE manageexceptions = 1
+                       AND mucohortid IN (SELECT id FROM {tool_mucohort} WHERE type <> :rules)";
+        $DB->execute($sql, ['rules' => 'rules']);
+        $sql = "UPDATE {tool_mucohort_access}
+                   SET managemembers = 0
+                 WHERE managemembers = 1
+                       AND mucohortid IN (SELECT id FROM {tool_mucohort} WHERE type <> :curated)";
+        $DB->execute($sql, ['curated' => 'curated']);
+
+        upgrade_plugin_savepoint(true, 2026120753, 'tool', 'mucohort');
+    }
+
     return true;
 }

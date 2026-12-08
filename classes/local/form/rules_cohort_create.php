@@ -43,12 +43,11 @@ final class rules_cohort_create extends form {
         $contextid = (int)$this->get_current_data()['contextid'];
 
         $this->add_name_elements();
+        $this->add_settings_elements();
 
         $context = new autocomplete('contextid', get_string('category'), new cohort_contextid($contextid, rules::TYPE));
         $context->set_required(true);
         $this->add($context);
-
-        $this->add_settings_elements();
         $this->add_candidate_element($contextid, 0, 0);
         $this->add_rules_elements();
 
