@@ -274,7 +274,7 @@ final class curated_test extends \advanced_testcase {
         $this->assertTrue($DB->record_exists('tool_mucohort_curated', ['mucohortid' => $cohort->get_mucohort()->id]));
     }
 
-    public function test_other_tenant_members(): void {
+    public function test_unrelated_members(): void {
         global $DB;
 
         if (!\tool_mulib\local\mulib::is_mutenancy_available()) {
@@ -284,7 +284,8 @@ final class curated_test extends \advanced_testcase {
 
         /** @var \tool_mutenancy_generator $tenantgenerator */
         $tenantgenerator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
-        $tenant1 = $tenantgenerator->create_tenant();
+        $assoc = $this->getDataGenerator()->create_cohort();
+        $tenant1 = $tenantgenerator->create_tenant(['assoccohortid' => $assoc->id]);
         $tenant2 = $tenantgenerator->create_tenant();
         $catcontext = \core\context\coursecat::instance($tenant1->categoryid);
 
@@ -292,17 +293,20 @@ final class curated_test extends \advanced_testcase {
         $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
         $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
         $user3 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $user4 = $this->getDataGenerator()->create_user();
+        cohort_add_member($assoc->id, $user4->id);
 
         $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated 1']);
-        $cohort->add_members([$user0->id, $user1->id, $user2->id, $user3->id]);
-        $this->assertSame([], $cohort->get_other_tenant_memberids());
+        $cohort->add_members([$user0->id, $user1->id, $user2->id, $user3->id, $user4->id]);
+        $this->assertSame([], $cohort->get_unrelated_memberids());
 
+        // Only tenant members and associated users are related to the tenant.
         $cohort->move($catcontext->id);
         $cohort = base::fetch($cohort->get_id());
-        $this->assertSame([(int)$user2->id, (int)$user3->id], $cohort->get_other_tenant_memberids());
+        $this->assertSame([(int)$user0->id, (int)$user2->id, (int)$user3->id], $cohort->get_unrelated_memberids());
 
-        $this->assertSame(2, $cohort->remove_other_tenant_members());
-        $this->assertSame([], $cohort->get_other_tenant_memberids());
+        $this->assertSame(3, $cohort->remove_unrelated_members());
+        $this->assertSame([], $cohort->get_unrelated_memberids());
         $this->assertSame(2, $DB->count_records('cohort_members', ['cohortid' => $cohort->get_id()]));
     }
 }

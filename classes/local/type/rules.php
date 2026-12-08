@@ -31,10 +31,10 @@ use tool_mulib\local\sql;
  * Rule-based cohort - advanced cohort with membership calculated from rules.
  *
  * Target members = ((all include rules AND NOT any exclude rule) OR forced) AND NOT blocked
- * AND NOT deleted, unconfirmed or guest AND NOT user of another tenant.
+ * AND NOT deleted, unconfirmed or guest AND related to the tenant of the cohort context.
  *
  * The candidate cohort limits only additions, it never causes removals.
- * In add-only mode only blocked users and users of other tenants are removed,
+ * In add-only mode only blocked users and users not related to the tenant are removed,
  * the mode is a cohort setting, it is not part of rules.
  *
  * @package     tool_mucohort
@@ -55,7 +55,7 @@ final class rules extends advanced {
     public const int SYNCTYPE_NONE = 0;
     /** @var int sync adds and removes members */
     public const int SYNCTYPE_FULL = 1;
-    /** @var int sync only adds members, blocked users and users of other tenants are still removed */
+    /** @var int sync only adds members, blocked users and users not related to the tenant are still removed */
     public const int SYNCTYPE_ADDONLY = 2;
 
     /** @var string[] tool_mucohort_rules fields enabling instant sync of one user */
@@ -675,7 +675,7 @@ final class rules extends advanced {
     /**
      * SQL condition on user table alias "u" for users matched by one rule.
      *
-     * Deleted, unconfirmed, guest and other tenant users are never matched,
+     * Deleted, unconfirmed, guest and users not related to the tenant are never matched,
      * exceptions and add-only mode are ignored.
      *
      * @param ruleset $ruleset
@@ -693,7 +693,7 @@ final class rules extends advanced {
         if ($userid !== null) {
             $conditions[] = new sql('u.id = ?', [$userid]);
         }
-        $conditions[] = $this->get_user_sql();
+        $conditions[] = $this->get_eligible_user_sql();
         $conditions[] = $this->get_single_rule_sql($uuid, $rule, $userid);
         return sql::join(' AND ', $conditions);
     }
@@ -711,7 +711,7 @@ final class rules extends advanced {
             "EXISTS (SELECT 'x' FROM {cohort_members} ccm WHERE ccm.cohortid = ? AND ccm.userid = u.id)",
             [$this->mucohort->candidatecohortid]
         );
-        return sql::join(' AND ', [$this->get_user_sql(), $candidate]);
+        return sql::join(' AND ', [$this->get_eligible_user_sql(), $candidate]);
     }
 
     /**
@@ -748,7 +748,7 @@ final class rules extends advanced {
         if ($userid !== null) {
             $conditions[] = new sql('u.id = ?', [$userid]);
         }
-        $conditions[] = $this->get_user_sql();
+        $conditions[] = $this->get_eligible_user_sql();
         $conditions[] = $this->get_exception_sql(exception::TYPE_BLOCKED)->wrap('NOT ', '');
         $conditions[] = sql::join("\n OR ", [$this->get_exception_sql(exception::TYPE_FORCED), $matched->wrap('(', ')')])
             ->wrap('(', ')');
@@ -796,7 +796,7 @@ final class rules extends advanced {
         if (($synctype ?? $this->get_synctype()) === self::SYNCTYPE_ADDONLY) {
             // Only explicit decisions and tenant separation remove members.
             $removed = [$this->get_exception_sql(exception::TYPE_BLOCKED)];
-            $tenant = $this->get_tenant_sql();
+            $tenant = $this->get_tenant_related_user_sql();
             if ($tenant) {
                 $removed[] = $tenant->wrap('NOT ', '');
             }
@@ -818,37 +818,6 @@ final class rules extends advanced {
     private function get_single_rule_sql(string $uuid, array $rule, ?int $userid): sql {
         $sql = $this->get_rule_instance($rule)->get_sql($rule['config'], $userid);
         return $sql->wrap("(\n-- rule $uuid\n", "\n)");
-    }
-
-    /**
-     * SQL condition for users that may be cohort members.
-     *
-     * @return sql
-     */
-    private function get_user_sql(): sql {
-        global $CFG;
-        $conditions = [new sql('u.deleted = 0 AND u.confirmed = 1 AND u.id <> ?', [$CFG->siteguest])];
-        $tenant = $this->get_tenant_sql();
-        if ($tenant) {
-            $conditions[] = $tenant;
-        }
-        return sql::join(' AND ', $conditions);
-    }
-
-    /**
-     * SQL condition excluding users of other tenants.
-     *
-     * @return sql|null null if there is no tenant restriction
-     */
-    private function get_tenant_sql(): ?sql {
-        if (!\tool_mulib\local\mulib::is_mutenancy_active()) {
-            return null;
-        }
-        $tenantid = $this->get_context()->tenantid;
-        if (!$tenantid) {
-            return null;
-        }
-        return new sql('(u.tenantid IS NULL OR u.tenantid = ?)', [$tenantid]);
     }
 
     /**

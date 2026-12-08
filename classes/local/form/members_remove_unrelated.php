@@ -25,20 +25,20 @@ use tool_mulib\muform\element\submit;
 use tool_mulib\muform\form;
 
 /**
- * Remove members of other tenants confirmation.
+ * Remove members not related to the tenant confirmation.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class members_remove_othertenant extends form {
+final class members_remove_unrelated extends form {
     #[\Override]
     protected function definition(): void {
-        $this->add(new info('count', get_string('othertenantmembers', 'tool_mucohort'), null, info::PLAIN));
-        $this->add(new info('desc', '', get_string('members_remove_othertenant_desc', 'tool_mucohort')));
+        $this->add(new info('count', get_string('unrelatedmembers', 'tool_mucohort'), null, info::PLAIN));
+        $this->add(new info('desc', '', get_string('members_remove_unrelated_desc', 'tool_mucohort')));
 
         $this->add(new buttons('buttons'));
-        $this->add(new submit('submit', get_string('members_remove_othertenant', 'tool_mucohort')), 'buttons');
+        $this->add(new submit('submit', get_string('members_remove_unrelated', 'tool_mucohort')), 'buttons');
         $this->add(new cancel(), 'buttons');
     }
 }

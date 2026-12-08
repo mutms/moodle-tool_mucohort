@@ -134,7 +134,8 @@ final class curated extends advanced {
      * SQL condition on user table alias "u" for users that may be added as new members.
      *
      * New members must not be members already, must be in the candidate cohort
-     * if set (a deleted candidate cohort blocks all additions) and must not belong to other tenants.
+     * if set (a deleted candidate cohort blocks all additions), must be confirmed real users
+     * and must be related to the tenant of the cohort context.
      *
      * @return \tool_mulib\local\sql
      */
@@ -152,12 +153,7 @@ final class curated extends advanced {
                 [$mucohort->candidatecohortid]
             );
         }
-        if (\tool_mulib\local\mulib::is_mutenancy_active()) {
-            $tenantid = $this->get_context()->tenantid;
-            if ($tenantid) {
-                $conditions[] = new \tool_mulib\local\sql("(u.tenantid IS NULL OR u.tenantid = ?)", [$tenantid]);
-            }
-        }
+        $conditions[] = $this->get_eligible_user_sql();
         return \tool_mulib\local\sql::join(' AND ', $conditions);
     }
 
@@ -226,56 +222,56 @@ final class curated extends advanced {
         parent::add_overview_details($details);
         $details->add(get_string('maxmembers', 'tool_mucohort'), $this->format_maxmembers());
 
-        $count = count($this->get_other_tenant_memberids());
+        $count = count($this->get_unrelated_memberids());
         if ($count) {
             $value = (string)$count;
             if ($this->can_manage_members()) {
-                $url = new \core\url('/admin/tool/mucohort/management/members_remove_othertenant.php', ['id' => $this->get_id()]);
+                $url = new \core\url('/admin/tool/mucohort/management/members_remove_unrelated.php', ['id' => $this->get_id()]);
                 $button = new \tool_mulib\output\muform\dialog\button(
                     $url,
-                    get_string('members_remove_othertenant', 'tool_mucohort')
+                    get_string('members_remove_unrelated', 'tool_mucohort')
                 );
                 $button->set_form_size('sm');
                 $value .= ' ' . $OUTPUT->render($button);
             }
-            $details->add(get_string('othertenantmembers', 'tool_mucohort'), $value);
+            $details->add(get_string('unrelatedmembers', 'tool_mucohort'), $value);
         }
     }
 
     /**
-     * Returns members that belong to other tenants than the cohort.
+     * Returns members not related to the tenant of the cohort context.
      *
-     * Users of other tenants are never added, but they stay members when the cohort
-     * is moved to a tenant or when users move to another tenant.
+     * Unrelated users are never added, but they stay members when the cohort is moved
+     * to a tenant, when users move to another tenant or leave the associated users cohort.
      *
      * @return int[]
      */
-    public function get_other_tenant_memberids(): array {
+    public function get_unrelated_memberids(): array {
         global $DB;
 
-        if (!\tool_mulib\local\mulib::is_mutenancy_active()) {
+        $related = $this->get_tenant_related_user_sql();
+        if (!$related) {
             return [];
         }
-        $tenantid = $this->get_context()->tenantid;
-        if (!$tenantid) {
-            return [];
-        }
-        $sql = "SELECT u.id
-                  FROM {cohort_members} cm
-                  JOIN {user} u ON u.id = cm.userid
-                 WHERE cm.cohortid = :cohortid AND u.tenantid IS NOT NULL AND u.tenantid <> :tenantid
-              ORDER BY u.id ASC";
-        return array_map('intval', $DB->get_fieldset_sql($sql, ['cohortid' => $this->cohort->id, 'tenantid' => $tenantid]));
+        $members = new \tool_mulib\local\sql(
+            "SELECT u.id
+               FROM {cohort_members} cm
+               JOIN {user} u ON u.id = cm.userid
+              WHERE cm.cohortid = ? AND NOT",
+            [$this->cohort->id]
+        );
+        $sql = \tool_mulib\local\sql::join(' ', [$members, $related, 'ORDER BY u.id ASC']);
+        return array_map('intval', $DB->get_fieldset_sql($sql->sql, $sql->params));
     }
 
     /**
-     * Remove members that belong to other tenants, including forced users.
+     * Remove members not related to the tenant of the cohort context.
      *
      * @return int number of removed members
      */
-    public function remove_other_tenant_members(): int {
+    public function remove_unrelated_members(): int {
         $count = 0;
-        foreach ($this->get_other_tenant_memberids() as $userid) {
+        foreach ($this->get_unrelated_memberids() as $userid) {
             if (\tool_mucohort\local\membership_writer::remove_member($this->get_id(), $userid)) {
                 $count++;
             }

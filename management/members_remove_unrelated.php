@@ -18,7 +18,7 @@
 // phpcs:disable moodle.Commenting.InlineComment.TypeHintingMatch
 
 /**
- * Remove members of other tenants from curated cohort.
+ * Remove members not related to the tenant from curated cohort.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda
@@ -44,26 +44,26 @@ if (!($cohort instanceof curated) || !$cohort->can_manage_members()) {
     throw new required_capability_exception($context, 'tool/mucohort:managemembers', 'nopermissions', '');
 }
 
-$currenturl = new url('/admin/tool/mucohort/management/members_remove_othertenant.php', ['id' => $id]);
+$currenturl = new url('/admin/tool/mucohort/management/members_remove_unrelated.php', ['id' => $id]);
 $returnurl = new url('/admin/tool/mucohort/cohort.php', ['id' => $id]);
 
 $PAGE->set_context($context);
 $PAGE->set_url($currenturl);
-$title = get_string('members_remove_othertenant', 'tool_mucohort');
+$title = get_string('members_remove_unrelated', 'tool_mucohort');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
 
 $handler = handler::from_request();
 
-$count = count($cohort->get_other_tenant_memberids());
-$form = new \tool_mucohort\local\form\members_remove_othertenant($currenturl, ['count' => $count]);
+$count = count($cohort->get_unrelated_memberids());
+$form = new \tool_mucohort\local\form\members_remove_unrelated($currenturl, ['count' => $count]);
 
 if ($form->is_cancelled()) {
     $handler->cancelled($returnurl);
 }
 
 if ($form->get_data()) {
-    $cohort->remove_other_tenant_members();
+    $cohort->remove_unrelated_members();
     $handler->submitted($returnurl);
 }
 

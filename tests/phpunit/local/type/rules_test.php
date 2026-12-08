@@ -340,7 +340,8 @@ final class rules_test extends \advanced_testcase {
 
         /** @var \tool_mutenancy_generator $tenantgenerator */
         $tenantgenerator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
-        $tenant1 = $tenantgenerator->create_tenant();
+        $assoc = $this->getDataGenerator()->create_cohort();
+        $tenant1 = $tenantgenerator->create_tenant(['assoccohortid' => $assoc->id]);
         $tenant2 = $tenantgenerator->create_tenant();
         $catcontext = \core\context\coursecat::instance($tenant1->categoryid);
 
@@ -348,24 +349,48 @@ final class rules_test extends \advanced_testcase {
         $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
         $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
         $user3 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $user4 = $this->getDataGenerator()->create_user();
+        $user5 = $this->getDataGenerator()->create_user();
+        cohort_add_member($assoc->id, $user4->id);
         $other = $this->getDataGenerator()->create_cohort();
-        foreach ([$user0, $user1, $user2] as $user) {
+        foreach ([$user0, $user1, $user2, $user4] as $user) {
             cohort_add_member($other->id, $user->id);
         }
 
         $cohort = $this->create_cohort(['contextid' => $catcontext->id]);
         $syscohort = $this->create_cohort();
         exception::set($cohort, $user3->id, exception::TYPE_FORCED, null);
+        exception::set($cohort, $user5->id, exception::TYPE_FORCED, null);
 
+        // Only tenant members and global users of the associated cohort are related to the tenant.
         $ruleset = new ruleset();
         $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:cohort', ['cohortids' => [(int)$other->id]]);
-        $this->assertSame([(int)$user0->id, (int)$user1->id], $this->get_userids($cohort->get_target_sql($ruleset)));
-        $this->assertSame([(int)$user0->id, (int)$user1->id, (int)$user2->id], $this->get_userids($syscohort->get_target_sql($ruleset)));
+        $this->assertSame([(int)$user1->id, (int)$user4->id], $this->get_userids($cohort->get_target_sql($ruleset)));
+        $this->assertSame(
+            [(int)$user0->id, (int)$user1->id, (int)$user2->id, (int)$user4->id],
+            $this->get_userids($syscohort->get_target_sql($ruleset))
+        );
 
-        // Users of other tenants are removed even in add-only mode, forced users included.
+        // The current user tenant does not matter.
+        $this->setUser($user2);
+        $this->assertSame([(int)$user1->id, (int)$user4->id], $this->get_userids($cohort->get_target_sql($ruleset)));
+        $this->assertSame(
+            [(int)$user0->id, (int)$user1->id, (int)$user2->id, (int)$user4->id],
+            $this->get_userids($syscohort->get_target_sql($ruleset))
+        );
+        $this->setUser(null);
+
+        // Unrelated users are removed even in add-only mode, forced users included.
+        cohort_add_member($cohort->get_id(), $user0->id);
+        cohort_add_member($cohort->get_id(), $user3->id);
+        cohort_add_member($cohort->get_id(), $user4->id);
+        cohort_add_member($cohort->get_id(), $user5->id);
+        cohort_add_member($syscohort->get_id(), $user0->id);
         $cohort->update((object)['synctype' => rules::SYNCTYPE_ADDONLY]);
         $syscohort->update((object)['synctype' => rules::SYNCTYPE_ADDONLY]);
-        $this->assertSame([(int)$user3->id], $this->get_userids($cohort->get_removals_sql($ruleset)));
+        $cohort = base::fetch($cohort->get_id());
+        $syscohort = base::fetch($syscohort->get_id());
+        $this->assertSame([(int)$user0->id, (int)$user3->id, (int)$user5->id], $this->get_userids($cohort->get_removals_sql($ruleset)));
         $this->assertSame([], $this->get_userids($syscohort->get_removals_sql($ruleset)));
     }
 

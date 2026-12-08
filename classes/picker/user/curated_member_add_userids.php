@@ -23,7 +23,7 @@ use tool_mucohort\local\type\curated;
 use tool_mulib\local\sql;
 
 /**
- * New members of a curated cohort - candidate cohort, blocked users and tenants are respected.
+ * New members of a curated cohort - candidate cohort and tenants are respected.
  *
  * @package     tool_mucohort
  * @copyright   2026 Petr Skoda

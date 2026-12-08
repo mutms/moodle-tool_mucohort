@@ -35,7 +35,7 @@ in standard Moodle cohorts, without replacing them and without any core modifica
 * **Web services** for members and exceptions with the same rules as the user interface
 * Works in parallel with the standard cohort UI, which can optionally be replaced
 * Built for large sites — cohorts with hundreds of thousands of members and sites with thousands of cohorts
-* The only cohort plugin natively compatible with MuTMS multi-tenancy — users of other tenants are never added
+* The only cohort plugin natively compatible with MuTMS multi-tenancy — only tenant members and global users associated with the tenant are added to tenant cohorts
 
 ## Who may use a cohort
 

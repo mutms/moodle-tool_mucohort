@@ -113,29 +113,105 @@ final class compare_test extends \advanced_testcase {
 
         /** @var \tool_mutenancy_generator $tenantgenerator */
         $tenantgenerator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
-        $tenant1 = $tenantgenerator->create_tenant();
+        $assoc = $this->getDataGenerator()->create_cohort();
+        $tenant1 = $tenantgenerator->create_tenant(['assoccohortid' => $assoc->id]);
         $tenant2 = $tenantgenerator->create_tenant();
         $catcontext = \core\context\coursecat::instance($tenant1->categoryid);
 
         $user0 = $this->getDataGenerator()->create_user();
         $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
         $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $user3 = $this->getDataGenerator()->create_user();
+        cohort_add_member($assoc->id, $user3->id);
         $target = $this->getDataGenerator()->create_cohort(['contextid' => $catcontext->id]);
         $other = $this->getDataGenerator()->create_cohort();
-        foreach ([$user0, $user1, $user2] as $user) {
+        foreach ([$user0, $user1, $user2, $user3] as $user) {
             cohort_add_member($other->id, $user->id);
         }
 
+        // The current user tenant does not matter.
+        $this->setUser($user2);
         $cohort = base::fetch($target->id);
         $compare = new compare($cohort, [$other->id]);
         // Only tenant related users are added, the same as in user pickers and bulk changes.
-        $this->assertSame(['missing' => 3, 'addable' => 1, 'capacity' => null], $compare->get_add_plan());
+        $this->assertSame(['missing' => 4, 'addable' => 2, 'capacity' => null], $compare->get_add_plan());
         $this->assertTrue(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user1->id));
+        $this->assertTrue(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user3->id));
         $this->assertFalse(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user0->id));
         $this->assertFalse(compare::is_user_allowed($cohort->get_new_member_sql(), (int)$user2->id));
-        $this->assertSame(1, $compare->add_missing());
+        $this->assertSame(2, $compare->add_missing());
         $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $target->id, 'userid' => $user1->id]));
-        $this->assertSame(1, $DB->count_records('cohort_members', ['cohortid' => $target->id]));
+        $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $target->id, 'userid' => $user3->id]));
+        $this->assertSame(2, $DB->count_records('cohort_members', ['cohortid' => $target->id]));
+    }
+
+    public function test_curated_new_member_restrictions(): void {
+        global $DB;
+
+        $this->setAdminUser();
+        $other = $this->getDataGenerator()->create_cohort();
+        $target = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated']);
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user(['confirmed' => 0]);
+        cohort_add_member($other->id, $user1->id);
+        cohort_add_member($other->id, $user2->id);
+        cohort_add_member($other->id, guest_user()->id);
+
+        $compare = new compare($target, [$other->id]);
+        // Unconfirmed users and guest are never added.
+        $this->assertSame(['missing' => 3, 'addable' => 1, 'capacity' => null], $compare->get_add_plan());
+        $this->assertFalse(compare::is_user_allowed($target->get_new_member_sql(), (int)guest_user()->id));
+        $this->assertFalse(compare::is_user_allowed($target->get_new_member_sql(), (int)$user2->id));
+        $this->assertSame(1, $compare->add_missing());
+        $this->assertSame([(int)$user1->id], array_map('intval', $DB->get_fieldset('cohort_members', 'userid', ['cohortid' => $target->get_id()])));
+
+        try {
+            $target->add_members([guest_user()->id]);
+            $this->fail('Exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertSame('error_membernotallowed', $ex->errorcode);
+        }
+    }
+
+    public function test_curated_tenant(): void {
+        global $DB;
+
+        if (!\tool_mulib\local\mulib::is_mutenancy_available()) {
+            $this->markTestSkipped('tenant support not available');
+        }
+        \tool_mutenancy\local\tenancy::activate();
+
+        /** @var \tool_mutenancy_generator $tenantgenerator */
+        $tenantgenerator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
+        $assoc = $this->getDataGenerator()->create_cohort();
+        $tenant1 = $tenantgenerator->create_tenant(['assoccohortid' => $assoc->id]);
+        $tenant2 = $tenantgenerator->create_tenant();
+        $catcontext = \core\context\coursecat::instance($tenant1->categoryid);
+
+        $user0 = $this->getDataGenerator()->create_user();
+        $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
+        $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $user3 = $this->getDataGenerator()->create_user();
+        cohort_add_member($assoc->id, $user3->id);
+        $other = $this->getDataGenerator()->create_cohort();
+        foreach ([$user0, $user1, $user2, $user3] as $user) {
+            cohort_add_member($other->id, $user->id);
+        }
+
+        $this->setAdminUser();
+        $target = curated::create((object)['contextid' => $catcontext->id, 'name' => 'Curated']);
+        $compare = new compare($target, [$other->id]);
+        $this->assertSame(['missing' => 4, 'addable' => 2, 'capacity' => null], $compare->get_add_plan());
+        try {
+            $target->add_members([$user0->id]);
+            $this->fail('Exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertSame('error_membernotallowed', $ex->errorcode);
+        }
+        $this->assertSame(2, $compare->add_missing());
+        $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $target->get_id(), 'userid' => $user1->id]));
+        $this->assertTrue($DB->record_exists('cohort_members', ['cohortid' => $target->get_id(), 'userid' => $user3->id]));
+        $this->assertSame(2, $DB->count_records('cohort_members', ['cohortid' => $target->get_id()]));
     }
 
     public function test_curated(): void {
