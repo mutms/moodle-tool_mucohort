@@ -115,7 +115,7 @@ foreach ($handler->get_instance_data($record->id) as $data) {
     if ($value === null || $value === '') {
         continue;
     }
-    $details->add($data->get_field()->get('name'), $value);
+    $details->add($data->get_field()->get_formatted_name(), $value);
 }
 
 echo $OUTPUT->render($details);
