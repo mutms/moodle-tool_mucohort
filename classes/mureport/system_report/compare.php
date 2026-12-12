@@ -154,7 +154,7 @@ final class compare extends system_report {
     #[\Override]
     protected function define_columns(string $selector): array {
         if ($selector === 'auser:identityfields') {
-            if ($this->is_inspectmode()) {
+            if ($this->is_definition_only()) {
                 $title = new lang_string('identityfields', 'tool_mureport');
                 return [new column('auser', 'identityfields', $title, column::TYPE_PLACEHOLDER)];
             }
@@ -165,7 +165,7 @@ final class compare extends system_report {
             return $columns;
         }
         $columns = parent::define_columns($selector);
-        if ($selector !== 'auser:actions' || $this->is_inspectmode()) {
+        if ($selector !== 'auser:actions' || $this->is_definition_only()) {
             return $columns;
         }
         $column = $columns['auser:actions'];
