@@ -70,7 +70,7 @@ final class conversion {
         if (!$cohort->can_manage()) {
             return false;
         }
-        if ($cohort instanceof rules && sync::get_current($cohort)) {
+        if ($cohort instanceof rules && sync::is_pending($cohort)) {
             return false;
         }
         return has_capability($class::get_manage_capability(), $cohort->get_context());
@@ -146,7 +146,7 @@ final class conversion {
         if (!self::is_supported($from, $type)) {
             throw new \core\exception\coding_exception("Unsupported cohort conversion from '$from' to '$type'");
         }
-        if ($cohort instanceof rules && sync::get_current($cohort)) {
+        if ($cohort instanceof rules && sync::is_pending($cohort)) {
             throw new \core\exception\moodle_exception('sync_already', 'tool_mucohort');
         }
         $options = $options ?? new stdClass();

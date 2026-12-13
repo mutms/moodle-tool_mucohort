@@ -42,17 +42,13 @@ Feature: Preview of draft rules and running of queued syncs
 
     When I press "Approve rules"
     And I click on "Approve rules" "button" in the "dialog[open]" "css_element"
-    And "Run queued sync now" "button" should exist
-    And I press "Run queued sync now"
-    Then I should see "Taking over queued sync"
-    And I should see "Sync result: Finished, added: 1, removed: 0"
-    And I press "Continue"
+    And I should see "Sync queued"
+    And I run all ad-hoc tasks
+    And I reload the page
     And the following should exist in the mureport:
       | Status   | Added | Removed |
       | Finished | 1     | 0       |
-    And I run all adhoc tasks
-    And I reload the page
-    And "Run queued sync now" "button" should not exist
+    And I should not see "Sync queued"
     And I should see "Finished" in the ".tool_mureport-table" "css_element"
     And I should not see "Failed" in the ".tool_mureport-table" "css_element"
 
@@ -83,9 +79,7 @@ Feature: Preview of draft rules and running of queued syncs
     And I press "Back"
     And I press "Approve rules"
     And I click on "Approve rules" "button" in the "dialog[open]" "css_element"
-    And I press "Run queued sync now"
-    And I should see "Sync result: Finished, added: 1, removed: 0"
-    And I press "Continue"
+    And I run all ad-hoc tasks
     And I click on "Active rules" "link" in the ".secondary-navigation" "css_element"
     And I should see "Level: Senior"
     And I should not see "Values of profile field are being prepared"

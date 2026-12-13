@@ -21,6 +21,7 @@
 namespace tool_mucohort\phpunit\local;
 
 use tool_mucohort\local\conversion;
+use tool_mucohort\local\membership_writer;
 use tool_mucohort\local\role_sync;
 use tool_mucohort\local\type\curated;
 use tool_mucohort\local\type\standard;
@@ -35,7 +36,6 @@ use PHPUnit\Framework\Attributes\Group;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(\tool_mucohort\local\role_sync::class)]
-#[CoversClass(\tool_mucohort\task\role_sync::class)]
 #[CoversClass(\tool_mucohort\task\role_maintenance::class)]
 #[CoversClass(\tool_mucohort\event\role_added::class)]
 #[CoversClass(\tool_mucohort\event\role_removed::class)]
@@ -60,15 +60,6 @@ final class role_sync_test extends \advanced_testcase {
         return $DB->record_exists('role_assignments', $params);
     }
 
-    /**
-     * Run adhoc role sync tasks.
-     */
-    private function run_role_tasks(): void {
-        ob_start();
-        $this->runAdhocTasks(\tool_mucohort\task\role_sync::class);
-        ob_end_clean();
-    }
-
     public function test_sync(): void {
         global $DB;
 
@@ -81,7 +72,7 @@ final class role_sync_test extends \advanced_testcase {
         $cohort = curated::create((object)['contextid' => \core\context\system::instance()->id, 'name' => 'Curated']);
         $user1 = $this->getDataGenerator()->create_user();
         $user2 = $this->getDataGenerator()->create_user();
-        cohort_add_member($cohort->get_id(), $user1->id);
+        membership_writer::add_member($cohort->get_id(), (int)$user1->id);
 
         $this->assertArrayHasKey($roleid, role_sync::get_assignable_roles($catcontext));
         $this->assertArrayNotHasKey($roleid, role_sync::get_assignable_roles(\core\context\system::instance()));
@@ -94,15 +85,13 @@ final class role_sync_test extends \advanced_testcase {
         // Adding the same role again does nothing.
         $this->assertEquals($record, role_sync::add($cohort, $roleid, $catcontext->id));
 
-        // Existing members get the role from adhoc task.
-        $this->assertFalse($this->has_role((int)$user1->id, $roleid, $catcontext->id));
-        $this->run_role_tasks();
+        // Existing members get the role immediately.
         $this->assertTrue($this->has_role((int)$user1->id, $roleid, $catcontext->id));
 
         // Membership changes are applied immediately.
-        cohort_add_member($cohort->get_id(), $user2->id);
+        membership_writer::add_member($cohort->get_id(), (int)$user2->id);
         $this->assertTrue($this->has_role((int)$user2->id, $roleid, $catcontext->id));
-        cohort_remove_member($cohort->get_id(), $user1->id);
+        membership_writer::remove_member($cohort->get_id(), (int)$user1->id);
         $this->assertFalse($this->has_role((int)$user1->id, $roleid, $catcontext->id));
 
         // Missed changes are fixed by scheduled task.
@@ -138,9 +127,8 @@ final class role_sync_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
 
         $cohort = curated::create((object)['contextid' => $syscontext->id, 'name' => 'Curated']);
-        cohort_add_member($cohort->get_id(), $user->id);
+        membership_writer::add_member($cohort->get_id(), (int)$user->id);
         role_sync::add($cohort, $roleid, $syscontext->id);
-        $this->run_role_tasks();
         $this->assertTrue($this->has_role((int)$user->id, $roleid, $syscontext->id));
 
         // Conversion to standard removes roles.
@@ -151,7 +139,6 @@ final class role_sync_test extends \advanced_testcase {
         // Cohort deletion removes roles.
         $cohort = conversion::convert($standard, curated::TYPE);
         role_sync::add($cohort, $roleid, $syscontext->id);
-        $this->run_role_tasks();
         $this->assertTrue($this->has_role((int)$user->id, $roleid, $syscontext->id));
         $cohort->delete();
         $this->assertFalse($this->has_role((int)$user->id, $roleid, $syscontext->id));
@@ -169,26 +156,24 @@ final class role_sync_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
 
         $cohort = curated::create((object)['contextid' => $context1->id, 'name' => 'Curated']);
-        cohort_add_member($cohort->get_id(), $user->id);
+        membership_writer::add_member($cohort->get_id(), (int)$user->id);
 
         // No context means cohort context, it is different from the same explicit context.
         $record = role_sync::add($cohort, $roleid, null);
         $this->assertNull($record->contextid);
         $this->assertEquals($record, role_sync::get_record($cohort, $roleid, null));
         $this->assertNull(role_sync::get_record($cohort, $roleid, $context1->id));
-        $this->run_role_tasks();
         $this->assertTrue($this->has_role((int)$user->id, $roleid, $context1->id));
 
         // Role follows the moved cohort.
         $cohort->move($context2->id);
-        $this->run_role_tasks();
         $this->assertFalse($this->has_role((int)$user->id, $roleid, $context1->id));
         $this->assertTrue($this->has_role((int)$user->id, $roleid, $context2->id));
 
         // Member changes use the cohort context.
-        cohort_remove_member($cohort->get_id(), $user->id);
+        membership_writer::remove_member($cohort->get_id(), (int)$user->id);
         $this->assertFalse($this->has_role((int)$user->id, $roleid, $context2->id));
-        cohort_add_member($cohort->get_id(), $user->id);
+        membership_writer::add_member($cohort->get_id(), (int)$user->id);
         $this->assertTrue($this->has_role((int)$user->id, $roleid, $context2->id));
     }
 }

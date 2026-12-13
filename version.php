@@ -28,13 +28,13 @@ defined('MOODLE_INTERNAL') || die();
 
 /** @var stdClass $plugin */
 $plugin->component = 'tool_mucohort';
-$plugin->version = 2026120853;
+$plugin->version = 2026121253;
 $plugin->requires = 2026091600;
 $plugin->supported = [503, 503];
 
 $plugin->release = 'v5.3.2.01';
 
 $plugin->dependencies = [
-    'tool_mulib' => 2026120853,
+    'tool_mulib' => 2026121253,
     'tool_mureport' => 2026120553,
 ];

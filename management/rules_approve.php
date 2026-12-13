@@ -85,8 +85,8 @@ if ($problems) {
     }
     $message .= html_writer::tag('p', rules::get_synctype_descriptions()[$cohort->get_synctype()]);
 }
-// Sync makes sense only if membership may be changed and no other sync is waiting.
-$cansync = ($cohort->get_synctype() !== rules::SYNCTYPE_NONE) && !\tool_mucohort\local\sync::get_current($cohort);
+// Sync makes sense only if membership may be changed.
+$cansync = ($cohort->get_synctype() !== rules::SYNCTYPE_NONE);
 
 $extra = [
     'message' => $message,
@@ -103,7 +103,7 @@ if ($form->is_cancelled()) {
 if (($data = $form->get_data()) && !$problems) {
     $cohort->approve_draft($currenthash);
     if ($cansync && !empty($data->syncnow)) {
-        \tool_mucohort\local\sync::queue($cohort);
+        \tool_mucohort\local\sync::request_sync($cohort);
         $returnurl = new url('/admin/tool/mucohort/cohort_sync.php', ['id' => $cohort->get_id()]);
     }
     $handler->submitted($returnurl);

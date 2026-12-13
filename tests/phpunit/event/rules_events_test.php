@@ -81,6 +81,7 @@ final class rules_events_test extends \advanced_testcase {
     }
 
     public function test_sync_events(): void {
+        $this->preventResetByRollback();
         $other = $this->getDataGenerator()->create_cohort();
         $ruleset = new ruleset();
         $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:cohort', ['cohortids' => [(int)$other->id]]);

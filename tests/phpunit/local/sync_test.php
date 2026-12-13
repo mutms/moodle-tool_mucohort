@@ -26,6 +26,7 @@ use tool_mucohort\local\ruleset;
 use tool_mucohort\local\sync;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\rules;
+use tool_mulib\local\mulib;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -37,7 +38,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(\tool_mucohort\local\sync::class)]
-#[CoversClass(\tool_mucohort\task\sync_cohort::class)]
+#[CoversClass(\tool_mucohort\mutask\sync::class)]
 #[CoversClass(\tool_mucohort\task\sync_scheduled::class)]
 #[CoversClass(\tool_mucohort\task\cleanup::class)]
 #[Group('MuTMS')]
@@ -45,6 +46,16 @@ final class sync_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->preventResetByRollback();
+    }
+
+    /**
+     * Execute requested syncs.
+     *
+     * @return \stdClass dequeue result
+     */
+    private function dequeue(): \stdClass {
+        return \tool_mucohort\mutask\sync::dequeue();
     }
 
     /**
@@ -83,7 +94,7 @@ final class sync_test extends \advanced_testcase {
         return $ids;
     }
 
-    public function test_queue_and_execute(): void {
+    public function test_request_and_execute(): void {
         global $DB;
 
         $other = $this->getDataGenerator()->create_cohort();
@@ -98,45 +109,41 @@ final class sync_test extends \advanced_testcase {
         $cohort = $this->create_cohort($ruleset);
         cohort_add_member($cohort->get_id(), $user3->id);
         $this->assertTrue(sync::can_sync($cohort));
-        $this->assertNull(sync::get_current($cohort));
+        $this->assertFalse(sync::is_pending($cohort));
         $this->assertNull(sync::get_last($cohort));
         $this->assertSame('Not synchronised yet', sync::get_summary($cohort));
 
-        $sync = sync::queue($cohort);
+        sync::request_sync($cohort);
+        $this->assertTrue(sync::is_pending($cohort));
         $this->assertSame('Sync queued', sync::get_summary($cohort));
-        $this->assertEquals($sync, sync::get_last($cohort));
+        $this->assertNull(sync::get_last($cohort));
+        // Repeated requests are merged.
+        sync::request_sync($cohort);
 
-        $this->assertSame(sync::STATUS_QUEUED, (int)$sync->status);
-        $this->assertEquals($sync, sync::get_current($cohort));
-        // Only one sync may be queued.
-        $this->assertNull(sync::queue($cohort));
-
-        ob_start();
-        $this->runAdhocTasks(\tool_mucohort\task\sync_cohort::class);
-        ob_end_clean();
+        $result = $this->dequeue();
+        $this->assertSame(1, $result->executed);
+        $this->assertFalse(sync::is_pending($cohort));
 
         $this->assertSame([(int)$user1->id, (int)$user2->id], $this->get_memberids($cohort));
-        $sync = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
+        $sync = sync::get_last($cohort);
         $this->assertSame(sync::STATUS_OK, (int)$sync->status);
         $this->assertSame('2', (string)$sync->added);
         $this->assertSame('1', (string)$sync->removed);
         $this->assertNotNull($sync->timestarted);
         $this->assertNotNull($sync->duration);
-        $this->assertNull(sync::get_current($cohort));
         $this->assertStringContainsString('(Finished, added: 2, removed: 1)', sync::get_summary($cohort));
 
-        // Executing a finished sync again does nothing.
-        sync::execute((int)$sync->id, new \null_progress_trace());
-        $this->assertEquals($sync, $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]));
+        // History links the advanced task run.
+        $this->assertTrue($DB->record_exists('tool_mulib_mutask_queue', ['claim' => $sync->claim]));
 
-        // Second sync gets a unique time.
-        $sync2 = sync::queue($cohort);
-        $this->assertGreaterThan((int)$sync->timequeued, (int)$sync2->timequeued);
-        sync::execute((int)$sync2->id, new \null_progress_trace());
-        $sync2 = $DB->get_record('tool_mucohort_sync', ['id' => $sync2->id]);
+        sync::request_sync($cohort);
+        $this->dequeue();
+        $sync2 = sync::get_last($cohort);
+        $this->assertGreaterThan((int)$sync->id, (int)$sync2->id);
         $this->assertSame(sync::STATUS_OK, (int)$sync2->status);
         $this->assertSame('0', (string)$sync2->added);
         $this->assertSame('0', (string)$sync2->removed);
+        $this->assertSame(2, $DB->count_records('tool_mucohort_sync', ['mucohortid' => $cohort->get_mucohort()->id]));
     }
 
     public function test_synctype(): void {
@@ -154,18 +161,16 @@ final class sync_test extends \advanced_testcase {
         $user3 = $this->getDataGenerator()->create_user();
         exception::set($cohort, $user3->id, exception::TYPE_BLOCKED, null);
         cohort_add_member($cohort->get_id(), $user3->id);
-        $sync = sync::queue($cohort);
-        sync::execute((int)$sync->id, new \null_progress_trace());
+        sync::execute($cohort, new \null_progress_trace(), mulib::uuid7());
         $this->assertSame([2, (int)$user1->id, (int)$user2->id], $this->get_memberids($cohort));
 
         // Disabled sync does not change anything.
         $cohort->update((object)['synctype' => rules::SYNCTYPE_NONE]);
         $this->assertFalse(sync::can_sync($cohort));
         $DB->delete_records('cohort_members', ['cohortid' => $cohort->get_id()]);
-        $sync = sync::queue($cohort);
-        sync::execute((int)$sync->id, new \null_progress_trace());
+        sync::execute($cohort, new \null_progress_trace(), mulib::uuid7());
         $this->assertSame([], $this->get_memberids($cohort));
-        $sync = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
+        $sync = sync::get_last($cohort);
         $this->assertSame(sync::STATUS_OK, (int)$sync->status);
         $this->assertSame(get_string('rules_state_disabled_desc', 'tool_mucohort'), $sync->message);
     }
@@ -182,9 +187,8 @@ final class sync_test extends \advanced_testcase {
 
         cohort_delete_cohort($other);
         $this->assertFalse(sync::can_sync($cohort));
-        $sync = sync::queue($cohort);
-        sync::execute((int)$sync->id, new \null_progress_trace());
-        $sync = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
+        sync::execute($cohort, new \null_progress_trace(), mulib::uuid7());
+        $sync = sync::get_last($cohort);
         $this->assertSame(sync::STATUS_BROKEN, (int)$sync->status);
         $this->assertSame('1', (string)base::fetch($cohort->get_id())->get_rules_record()->broken);
         // Members are not touched.
@@ -192,119 +196,69 @@ final class sync_test extends \advanced_testcase {
 
         // Inactive cohorts are broken too.
         $inactive = $this->create_cohort(null);
-        $sync = sync::queue($inactive);
-        sync::execute((int)$sync->id, new \null_progress_trace());
-        $this->assertSame(sync::STATUS_BROKEN, (int)$DB->get_field('tool_mucohort_sync', 'status', ['id' => $sync->id]));
+        sync::execute($inactive, new \null_progress_trace(), mulib::uuid7());
+        $this->assertSame(sync::STATUS_BROKEN, (int)sync::get_last($inactive)->status);
 
-        // Deleted cohort.
-        $sync = sync::queue($inactive);
+        // Deleted cohort is skipped.
+        sync::request_sync($inactive);
         $inactive->delete();
-        sync::execute((int)$sync->id, new \null_progress_trace());
-        $this->assertFalse($DB->record_exists('tool_mucohort_sync', ['id' => $sync->id]));
+        $result = $this->dequeue();
+        $this->assertSame(1, $result->executed);
+        $this->assertSame(0, $result->failed);
     }
 
-    public function test_cleanup(): void {
+    public function test_dependent_user_sync(): void {
         global $DB;
 
+        $source = $this->getDataGenerator()->create_cohort();
         $ruleset = new ruleset();
-        $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:allusers', []);
+        $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:cohort', ['cohortids' => [(int)$source->id]]);
         $cohort = $this->create_cohort($ruleset);
+        $this->dequeue();
+        $historycount = $DB->count_records('tool_mucohort_sync');
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user();
 
-        // Running sync without lock was interrupted.
-        $sync = sync::queue($cohort);
-        $DB->set_field('tool_mucohort_sync', 'status', sync::STATUS_RUNNING, ['id' => $sync->id]);
-        $this->assertNull(sync::get_current($cohort));
-        $record = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
-        $this->assertSame(sync::STATUS_FAILED, (int)$record->status);
-        $this->assertSame(get_string('sync_error_interrupted', 'tool_mucohort'), $record->message);
-
-        // Lost task.
-        $sync = sync::queue($cohort);
-        $DB->set_field('tool_mucohort_sync', 'timequeued', time() - DAYSECS - 10, ['id' => $sync->id]);
-        $this->assertNull(sync::get_current($cohort));
-        $record = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
-        $this->assertSame(sync::STATUS_FAILED, (int)$record->status);
-        $this->assertSame(get_string('sync_error_lost', 'tool_mucohort'), $record->message);
-
-        // Cancel request.
-        $sync = sync::queue($cohort);
-        $DB->set_field('tool_mucohort_sync', 'status', sync::STATUS_CANCELREQUESTED, ['id' => $sync->id]);
-        $this->assertNull(sync::get_current($cohort));
-        $this->assertSame(sync::STATUS_FAILED, (int)$DB->get_field('tool_mucohort_sync', 'status', ['id' => $sync->id]));
-
-        $this->assertSame([sync::STATUS_QUEUED, sync::STATUS_RUNNING, sync::STATUS_CANCELREQUESTED, sync::STATUS_OK,
-            sync::STATUS_FAILED, sync::STATUS_BROKEN, sync::STATUS_CANCELLED, sync::STATUS_REJECTED], array_keys(sync::get_statuses()));
-    }
-
-    public function test_locked(): void {
-        global $DB;
-
-        $user = $this->getDataGenerator()->create_user();
-        $ruleset = new ruleset();
-        $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:allusers', []);
-        $cohort = $this->create_cohort($ruleset);
-        $sync = sync::queue($cohort);
-
-        // Another process holds the lock, the sync stays queued and the adhoc task is retried later.
-        global $CFG;
-        $busy = new class ('tool_mucohort_sync') implements \core\lock\lock_factory {
-            #[\Override]
-            public function __construct($type) {
-            }
-
-            #[\Override]
-            public function supports_timeout() {
-                return true;
-            }
-
-            #[\Override]
-            public function supports_auto_release() {
-                return true;
-            }
-
-            #[\Override]
-            public function is_available() {
-                return true;
-            }
-
-            #[\Override]
-            public function get_lock($resource, $timeout, $maxlifetime = 86400) {
-                return false;
-            }
-
-            #[\Override]
-            public function release_lock(\core\lock\lock $lock) {
-                return true;
-            }
-        };
-        $CFG->lock_factory = get_class($busy);
-        try {
-            sync::execute((int)$sync->id, new \null_progress_trace());
-            $this->fail('Exception expected');
-        } catch (\core\exception\moodle_exception $ex) {
-            $this->assertSame('sync_error_locked', $ex->errorcode);
-        }
-        try {
-            sync::run($cohort, new \null_progress_trace());
-            $this->fail('Exception expected');
-        } catch (\core\exception\moodle_exception $ex) {
-            $this->assertSame('sync_error_locked', $ex->errorcode);
-        }
-        $this->assertSame(sync::STATUS_QUEUED, (int)$DB->get_field('tool_mucohort_sync', 'status', ['id' => $sync->id]));
+        // Membership changes of referenced cohort request user syncs.
+        cohort_add_member($source->id, $user1->id);
+        cohort_add_member($source->id, $user2->id);
+        $this->assertTrue(sync::is_pending($cohort));
         $this->assertSame([], $this->get_memberids($cohort));
-        unset($CFG->lock_factory);
+        $result = $this->dequeue();
+        $this->assertSame(2, $result->executed);
+        $this->assertSame([(int)$user1->id, (int)$user2->id], $this->get_memberids($cohort));
 
-        sync::execute((int)$sync->id, new \null_progress_trace());
-        $this->assertSame(sync::STATUS_OK, (int)$DB->get_field('tool_mucohort_sync', 'status', ['id' => $sync->id]));
-        $this->assertContains((int)$user->id, $this->get_memberids($cohort));
+        cohort_remove_member($source->id, $user1->id);
+        $this->dequeue();
+        $this->assertSame([(int)$user2->id], $this->get_memberids($cohort));
 
-        // The record is read after locking, a sync processed meanwhile is not processed again.
-        $record = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
-        sync::execute((int)$sync->id, new \null_progress_trace());
-        $this->assertEquals($record, $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]));
+        // User syncs with changes are recorded in history with the claim.
+        $records = $DB->get_records_select('tool_mucohort_sync', 'userid IS NOT NULL', null, 'id ASC');
+        $this->assertSame($historycount + 3, $DB->count_records('tool_mucohort_sync'));
+        $this->assertSame([(int)$user1->id, (int)$user2->id, (int)$user1->id], array_map('intval', array_column($records, 'userid')));
+        $this->assertSame(['1', '1', '0'], array_column($records, 'added'));
+        $this->assertSame(['0', '0', '1'], array_column($records, 'removed'));
+        foreach ($records as $record) {
+            $this->assertTrue($DB->record_exists('tool_mulib_mutask_queue', ['claim' => $record->claim]));
+        }
 
-        // Missing sync is ignored.
-        sync::execute((int)$sync->id + 100, new \null_progress_trace());
+        // Unchanged user is not recorded.
+        $this->assertFalse(sync::sync_user($cohort, (int)$user2->id));
+        $this->assertSame($historycount + 3, $DB->count_records('tool_mucohort_sync'));
+
+        // The latest sync is always a full sync.
+        sync::request_sync($cohort);
+        $this->dequeue();
+        $last = sync::get_last($cohort);
+        $this->assertNull($last->userid);
+        cohort_add_member($source->id, $user1->id);
+        $this->dequeue();
+        $this->assertSame($last->id, sync::get_last($cohort)->id);
+    }
+
+    public function test_get_statuses(): void {
+        $expected = [sync::STATUS_OK, sync::STATUS_FAILED, sync::STATUS_BROKEN, sync::STATUS_REJECTED];
+        $this->assertSame($expected, array_keys(sync::get_statuses()));
     }
 
     public function test_unexpected_error(): void {
@@ -342,20 +296,16 @@ final class sync_test extends \advanced_testcase {
         $ruleset = new ruleset();
         $ruleset->add_rule(rule::KIND_INCLUDE, 'tool_mucohort:error', []);
         $cohort = $this->create_cohort($ruleset);
-        $sync = sync::queue($cohort);
 
         // The sync is marked as failed immediately, the error is not hidden.
-        try {
-            sync::execute((int)$sync->id, new \null_progress_trace());
-            $this->fail('Exception expected');
-        } catch (\core\exception\moodle_exception $ex) {
-            $this->assertInstanceOf(\dml_exception::class, $ex);
-        }
-        $record = $DB->get_record('tool_mucohort_sync', ['id' => $sync->id]);
+        sync::request_sync($cohort);
+        $result = $this->dequeue();
+        $this->assertSame(1, $result->failed);
+        $record = sync::get_last($cohort);
         $this->assertSame(sync::STATUS_FAILED, (int)$record->status);
         $this->assertNotNull($record->duration);
         $this->assertNotEmpty($record->message);
-        $this->assertNull(sync::get_current($cohort));
+        $this->assertFalse(sync::is_pending($cohort));
     }
 
     public function test_schedule(): void {
@@ -380,10 +330,10 @@ final class sync_test extends \advanced_testcase {
         $this->assertStringContainsString('Every 1 day, next sync: ', $cohort->format_schedule());
 
         // Next sync is one interval after the latest sync.
-        $sync = sync::queue($cohort);
-        sync::execute((int)$sync->id, new \null_progress_trace());
+        sync::execute($cohort, new \null_progress_trace(), mulib::uuid7());
+        $sync = sync::get_last($cohort);
         $cohort = base::fetch($cohort->get_id());
-        $this->assertSame((int)$sync->timequeued + DAYSECS, (int)$cohort->get_rules_record()->timenextsync);
+        $this->assertSame((int)$sync->timestarted + DAYSECS, (int)$cohort->get_rules_record()->timenextsync);
 
         // Short intervals are not allowed.
         $cohort->update((object)['syncinterval' => 10]);
@@ -426,16 +376,14 @@ final class sync_test extends \advanced_testcase {
         $DB->set_field('tool_mucohort_rules', 'timenextsync', time() + 100, ['id' => $cohort3->get_rules_record()->id]);
 
         $this->assertSame(2, sync::queue_due(new \null_progress_trace()));
-        $queued = $DB->get_records('tool_mucohort_sync', null, 'id ASC');
-        $expected = [(string)$cohort2->get_mucohort()->id, (string)$cohort1->get_mucohort()->id];
-        $this->assertSame($expected, array_values(array_map(fn($r) => (string)$r->mucohortid, $queued)));
+        $this->assertTrue(sync::is_pending($cohort1));
+        $this->assertTrue(sync::is_pending($cohort2));
+        $this->assertFalse(sync::is_pending($cohort3));
 
-        // Queued cohorts are not queued again.
+        // Requested cohorts are not requested again.
         $this->assertSame(0, sync::queue_due(new \null_progress_trace()));
 
-        ob_start();
-        $this->runAdhocTasks(\tool_mucohort\task\sync_cohort::class);
-        ob_end_clean();
+        $this->assertSame(2, $this->dequeue()->executed);
         $this->assertSame(0, sync::queue_due(new \null_progress_trace()));
 
         // Cohorts with broken rules are not queued and their schedule is cleared.
@@ -468,13 +416,14 @@ final class sync_test extends \advanced_testcase {
             [$cohort1, $old - 10, sync::STATUS_OK],
             [$cohort1, $old, sync::STATUS_FAILED],
             [$cohort1, time() - 10, sync::STATUS_OK],
-            [$cohort2, $old - 10, sync::STATUS_RUNNING],
+            [$cohort2, $old - 10, sync::STATUS_FAILED],
             [$cohort2, $old, sync::STATUS_OK],
         ];
         $ids = [];
         foreach ($rows as [$cohort, $time, $status]) {
             $ids[] = $DB->insert_record('tool_mucohort_sync', [
-                'mucohortid' => $cohort->get_mucohort()->id, 'timequeued' => $time, 'status' => $status, 'added' => 0, 'removed' => 0,
+                'mucohortid' => $cohort->get_mucohort()->id, 'claim' => mulib::uuid7(), 'timestarted' => $time, 'duration' => 1,
+                'status' => $status, 'added' => 0, 'removed' => 0,
             ]);
         }
 
@@ -482,14 +431,14 @@ final class sync_test extends \advanced_testcase {
         $this->assertSame(0, sync::purge_history(new \null_progress_trace()));
 
         set_config('syncretention', YEARSECS, 'tool_mucohort');
-        $this->assertSame(2, sync::purge_history(new \null_progress_trace()));
-        // Running sync and the latest sync of each cohort are kept.
-        $this->assertSame([$ids[2], $ids[3], $ids[4]], array_map('intval', array_keys($DB->get_records('tool_mucohort_sync', null, 'id ASC'))));
+        $this->assertSame(3, sync::purge_history(new \null_progress_trace()));
+        // The latest sync of each cohort is kept.
+        $this->assertSame([$ids[2], $ids[4]], array_map('intval', array_keys($DB->get_records('tool_mucohort_sync', null, 'id ASC'))));
 
         $task = new \tool_mucohort\task\cleanup();
         $this->assertNotEmpty($task->get_name());
         $task->execute();
-        $this->assertSame(3, $DB->count_records('tool_mucohort_sync'));
+        $this->assertSame(2, $DB->count_records('tool_mucohort_sync'));
     }
 
     public function test_run(): void {
@@ -504,17 +453,18 @@ final class sync_test extends \advanced_testcase {
         $this->assertSame(sync::STATUS_OK, (int)$result->status);
         $this->assertSame('2', (string)$result->added);
         $this->assertSame([2, (int)$user->id], $this->get_memberids($cohort));
-        // No adhoc task is used.
-        $this->assertSame(0, $DB->count_records('task_adhoc', ['classname' => '\\tool_mucohort\\task\\sync_cohort']));
+        $this->assertFalse(sync::is_pending($cohort));
 
-        // Queued sync is taken over, the adhoc task skips it.
-        $queued = sync::queue($cohort);
+        // Requested sync is executed and the request is covered.
+        sync::request_sync($cohort);
         $result = sync::run($cohort, new \null_progress_trace());
-        $this->assertSame((int)$queued->id, (int)$result->id);
         $this->assertSame(sync::STATUS_OK, (int)$result->status);
-        ob_start();
-        $this->runAdhocTasks(\tool_mucohort\task\sync_cohort::class);
-        ob_end_clean();
-        $this->assertEquals($result, $DB->get_record('tool_mucohort_sync', ['id' => $result->id]));
+        $this->assertFalse(sync::is_pending($cohort));
+
+        // Sync running in another process is not executed.
+        \tool_mucohort\mutask\sync::queue($cohort->get_id());
+        $DB->set_field('tool_mulib_mutask', 'claim', \tool_mulib\local\mulib::uuid7(), []);
+        $DB->set_field('tool_mulib_mutask', 'timeclaimexpires', time() + 1000, []);
+        $this->assertNull(sync::run($cohort, new \null_progress_trace()));
     }
 }

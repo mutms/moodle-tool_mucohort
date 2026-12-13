@@ -150,6 +150,7 @@ final class profile_field_test extends \advanced_testcase {
 
     public function test_not_ready(): void {
         global $DB;
+        $this->preventResetByRollback();
 
         $user = $this->getDataGenerator()->create_user(['profile_field_dept' => 'Sales']);
         $ruleset = new ruleset();

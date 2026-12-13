@@ -310,7 +310,7 @@ final class rules extends advanced {
             && $this->get_synctype() !== self::SYNCTYPE_NONE;
         if ($scheduled) {
             $last = \tool_mucohort\local\sync::get_last($this);
-            $next = $last ? (int)$last->timequeued + (int)$record->syncinterval : time();
+            $next = $last ? (int)$last->timestarted + (int)$record->syncinterval : time();
         }
         if ($record->timenextsync === null ? $next !== null : (int)$record->timenextsync !== $next) {
             $DB->set_field('tool_mucohort_rules', 'timenextsync', $next, ['id' => $record->id]);

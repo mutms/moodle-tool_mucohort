@@ -153,24 +153,15 @@ final class renderer extends \plugin_renderer_base {
     }
 
     /**
-     * Render "Sync now" button, or the state of queued or running sync.
+     * Render "Sync now" button, or the pending sync note.
      *
      * @param rules $cohort
      * @return string html
      */
     public function render_sync_button(rules $cohort): string {
-        $current = \tool_mucohort\local\sync::get_current($cohort);
-        if ($current) {
-            $queued = ((int)$current->status === \tool_mucohort\local\sync::STATUS_QUEUED);
-            if ($queued && $cohort->can_manage_rules()) {
-                // Do not wait for cron, run the queued sync in this request.
-                $url = new url('/admin/tool/mucohort/management/sync_run.php', ['id' => $cohort->get_id()]);
-                $button = new \core\output\single_button($url, get_string('sync_run', 'tool_mucohort'), 'post');
-                return $this->render($button);
-            }
+        if (\tool_mucohort\local\sync::is_pending($cohort)) {
             $url = new url('/admin/tool/mucohort/cohort_sync.php', ['id' => $cohort->get_id()]);
-            $status = $queued ? 'sync_queued' : 'sync_running';
-            return html_writer::link($url, get_string($status, 'tool_mucohort'), ['class' => 'btn btn-outline-secondary']);
+            return html_writer::link($url, get_string('sync_queued', 'tool_mucohort'), ['class' => 'btn btn-outline-secondary']);
         }
         if (!$cohort->can_manage_rules() || !\tool_mucohort\local\sync::can_sync($cohort)) {
             return '';

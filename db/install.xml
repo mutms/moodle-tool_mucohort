@@ -142,23 +142,24 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="mucohortid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-        <FIELD NAME="timequeued" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="When the sync was requested, the adhoc task carries this record id"/>
-        <FIELD NAME="timestarted" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="NULL while queued"/>
-        <FIELD NAME="duration" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Duration in seconds, NULL while running"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Synchronised user, NULL means full sync of all users"/>
+        <FIELD NAME="claim" TYPE="char" LENGTH="36" NOTNULL="false" SEQUENCE="false" COMMENT="Claim of the advanced task run that executed this sync, NULL for instant syncs"/>
+        <FIELD NAME="timestarted" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="duration" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Duration in seconds"/>
         <FIELD NAME="added" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Number of members added"/>
         <FIELD NAME="removed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Number of members removed"/>
-        <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" SEQUENCE="false" COMMENT="0 running, 1 ok, 2 failed, 3 rejected (empty external result), 4 broken (rules cannot be evaluated), 5 cancelled, 6 queued, 7 cancel requested; row is inserted as queued, set to running at start, so crashed syncs remain visible"/>
+        <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" SEQUENCE="false" COMMENT="1 ok, 2 failed, 3 rejected (empty external result), 4 broken (rules cannot be evaluated); row is inserted when the sync finishes, user syncs are recorded only if they change membership or fail"/>
         <FIELD NAME="message" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Error or other details"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="mucohortid" TYPE="foreign" FIELDS="mucohortid" REFTABLE="tool_mucohort" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="mucohortid-timequeued" UNIQUE="true" FIELDS="mucohortid, timequeued" COMMENT="Latest sync is unambiguous, second sync queued in the same second fails on insert"/>
-        <INDEX NAME="timequeued" UNIQUE="false" FIELDS="timequeued" COMMENT="Site report time filters and retention purge"/>
+        <INDEX NAME="claim" UNIQUE="false" FIELDS="claim" COMMENT="Links history with the advanced task queue"/>
+        <INDEX NAME="timestarted" UNIQUE="false" FIELDS="timestarted" COMMENT="Site report time filters and retention purge"/>
         <INDEX NAME="duration" UNIQUE="false" FIELDS="duration" COMMENT="Site report filtering and sorting of slow syncs"/>
-        <INDEX NAME="status" UNIQUE="false" FIELDS="status" COMMENT="Finding the few queued and running syncs on the site"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="tool_mucohort_extdb" COMMENT="External database sources of rule-based cohorts, each query may be used only once per cohort">

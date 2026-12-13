@@ -171,16 +171,16 @@ final class advanced_test extends \advanced_testcase {
         $rules = rules::create((object)['contextid' => $syscontext->id, 'name' => 'Rules']);
         $mucohort = $rules->get_mucohort();
         $DB->delete_records('tool_mucohort_sync', ['mucohortid' => $mucohort->id]);
-        $DB->insert_record('tool_mucohort_sync', ['mucohortid' => $mucohort->id, 'timequeued' => 100, 'timestarted' => 110,
+        $DB->insert_record('tool_mucohort_sync', ['mucohortid' => $mucohort->id, 'claim' => 'a', 'timestarted' => 110,
             'duration' => 65, 'added' => 3, 'removed' => 1, 'status' => \tool_mucohort\local\sync::STATUS_OK, 'message' => 'Done']);
-        $DB->insert_record('tool_mucohort_sync', ['mucohortid' => $mucohort->id, 'timequeued' => 200,
+        $DB->insert_record('tool_mucohort_sync', ['mucohortid' => $mucohort->id, 'claim' => 'b', 'timestarted' => 200, 'duration' => 5,
             'status' => \tool_mucohort\local\sync::STATUS_FAILED]);
 
         $this->setAdminUser();
         $report = reports\sync_history::make_instance($rules->get_id());
         $rows = $this->get_rows($report);
         $this->assertCount(2, $rows);
-        $this->assertSame(['', '1 min 5 secs'], $this->get_texts($rows, 'sync:duration'));
+        $this->assertSame(['5 secs', '1 min 5 secs'], $this->get_texts($rows, 'sync:duration'));
         $this->assertSame(['0', '3'], $this->get_texts($rows, 'sync:added'));
         $this->assertSame('Done', $rows[1]['cells']['sync:message']);
         $rows = $this->get_rows($report, new request(['sync:status' => ['values' => [(string)\tool_mucohort\local\sync::STATUS_OK]]]));

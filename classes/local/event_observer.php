@@ -107,20 +107,32 @@ final class event_observer {
     }
 
     /**
-     * Cohort member added - assign roles of the cohort.
+     * Cohort member added - update cohorts with rules using it.
      *
      * @param \core\event\cohort_member_added $event
      */
     public static function cohort_member_added(\core\event\cohort_member_added $event): void {
-        role_sync::update_user((int)$event->objectid, (int)$event->relateduserid, true);
+        self::request_dependent_syncs((int)$event->objectid, (int)$event->relateduserid);
     }
 
     /**
-     * Cohort member removed - unassign roles of the cohort.
+     * Cohort member removed - update cohorts with rules using it.
      *
      * @param \core\event\cohort_member_removed $event
      */
     public static function cohort_member_removed(\core\event\cohort_member_removed $event): void {
-        role_sync::update_user((int)$event->objectid, (int)$event->relateduserid, false);
+        self::request_dependent_syncs((int)$event->objectid, (int)$event->relateduserid);
+    }
+
+    /**
+     * Request user sync in cohorts with rules using the cohort.
+     *
+     * @param int $cohortid
+     * @param int $userid
+     */
+    private static function request_dependent_syncs(int $cohortid, int $userid): void {
+        foreach (rule_reference::get_cohortids('core_cohort', 'cohort', $cohortid) as $dependentid) {
+            sync::request_user_sync($dependentid, $userid);
+        }
     }
 }

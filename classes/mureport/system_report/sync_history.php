@@ -18,12 +18,15 @@
 
 namespace tool_mucohort\mureport\system_report;
 
+use tool_mureport\mureport\entity\user;
+use tool_mureport\mureport\join;
 use tool_mureport\mureport\system_report;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\rules;
 use tool_mucohort\mureport\entity\sync;
 use tool_mulib\local\sql;
 use core\exception\invalid_parameter_exception;
+use core\lang_string;
 
 /**
  * Sync history of a rule-based cohort, for viewers of the cohort.
@@ -82,9 +85,13 @@ final class sync_history extends system_report {
     #[\Override]
     protected function define(): void {
         $this->set_main_entity(new sync('sync'));
+        $this->add_entity(
+            (new user('suser'))->set_title(new lang_string('sync_user', 'tool_mucohort')),
+            new join('sync', 'suser.id = sync.userid')
+        );
         $this->set_default_columns([
-            'sync:timequeued',
             'sync:timestarted',
+            'suser:fullname',
             'sync:duration',
             'sync:status',
             'sync:added',
@@ -93,9 +100,9 @@ final class sync_history extends system_report {
         ]);
         $this->set_default_filters([
             'sync:status',
-            'sync:timequeued',
+            'sync:timestarted',
         ]);
-        $this->set_default_sorting(['sync:timequeued' => 'desc']);
+        $this->set_default_sorting(['sync:timestarted' => 'desc']);
     }
 
     #[\Override]

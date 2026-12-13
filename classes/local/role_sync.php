@@ -72,7 +72,7 @@ final class role_sync {
     }
 
     /**
-     * Add role assigned to all cohort members, existing members get the role from adhoc task.
+     * Add role assigned to all cohort members, existing members get the role immediately.
      *
      * @param advanced $cohort
      * @param int $roleid
@@ -92,9 +92,7 @@ final class role_sync {
             \tool_mucohort\event\role_added::create_from_record($record, $cohort)->trigger();
         }
 
-        $task = new \tool_mucohort\task\role_sync();
-        $task->set_custom_data(['roleid' => (int)$record->id]);
-        \core\task\manager::queue_adhoc_task($task, true);
+        self::sync((int)$record->id, new \null_progress_trace());
 
         return $record;
     }
@@ -190,7 +188,7 @@ final class role_sync {
     }
 
     /**
-     * Queue synchronisation of roles in cohort context, used after cohort is moved.
+     * Synchronise roles in cohort context, used after cohort is moved.
      *
      * @param advanced $cohort
      */
@@ -199,9 +197,7 @@ final class role_sync {
         $select = 'mucohortid = :mucohortid AND contextid IS NULL';
         $ids = $DB->get_fieldset_select('tool_mucohort_role', 'id', $select, ['mucohortid' => $cohort->get_mucohort()->id]);
         foreach ($ids as $id) {
-            $task = new \tool_mucohort\task\role_sync();
-            $task->set_custom_data(['roleid' => (int)$id]);
-            \core\task\manager::queue_adhoc_task($task, true);
+            self::sync((int)$id, new \null_progress_trace());
         }
     }
 

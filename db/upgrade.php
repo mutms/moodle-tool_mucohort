@@ -130,5 +130,40 @@ function xmldb_tool_mucohort_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026120853, 'tool', 'mucohort');
     }
 
+    if ($oldversion < 2026121253) {
+        // Cohort syncs are executed by advanced tasks now, sync history records only executed syncs.
+        $DB->delete_records('task_adhoc', ['classname' => '\\tool_mucohort\\task\\sync_cohort']);
+        $DB->delete_records('task_adhoc', ['classname' => '\\tool_mucohort\\task\\role_sync']);
+        // Queued syncs are requested again by scheduled task.
+        $sql = "UPDATE {tool_mucohort_rules}
+                   SET timenextsync = :now
+                 WHERE mucohortid IN (SELECT mucohortid FROM {tool_mucohort_sync} WHERE status = 6)";
+        $DB->execute($sql, ['now' => time()]);
+        // Sync history was not released yet, recreate the table.
+        $table = new xmldb_table('tool_mucohort_sync');
+        if ($dbman->table_exists($table)) {
+            $dbman->drop_table($table);
+        }
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('mucohortid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('claim', XMLDB_TYPE_CHAR, '36', null, null, null, null);
+        $table->add_field('timestarted', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('duration', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('added', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('removed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('status', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('message', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('mucohortid', XMLDB_KEY_FOREIGN, ['mucohortid'], 'tool_mucohort', ['id']);
+        $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_index('claim', XMLDB_INDEX_NOTUNIQUE, ['claim']);
+        $table->add_index('timestarted', XMLDB_INDEX_NOTUNIQUE, ['timestarted']);
+        $table->add_index('duration', XMLDB_INDEX_NOTUNIQUE, ['duration']);
+        $dbman->create_table($table);
+
+        upgrade_plugin_savepoint(true, 2026121253, 'tool', 'mucohort');
+    }
+
     return true;
 }

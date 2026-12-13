@@ -120,6 +120,7 @@ final class conversion_test extends \advanced_testcase {
 
     public function test_convert_rules(): void {
         global $DB;
+        $this->preventResetByRollback();
 
         $user1 = $this->getDataGenerator()->create_user();
         $user2 = $this->getDataGenerator()->create_user();
@@ -173,10 +174,10 @@ final class conversion_test extends \advanced_testcase {
         );
 
         // Not possible while sync is waiting.
-        $sync = \tool_mucohort\local\sync::queue($cohort);
+        \tool_mucohort\local\sync::request_sync($cohort);
         $this->setAdminUser();
         $this->assertFalse(conversion::can_convert($cohort, curated::TYPE));
-        $DB->delete_records('tool_mucohort_sync', ['id' => $sync->id]);
+        \tool_mucohort\mutask\sync::dequeue();
         $this->assertTrue(conversion::can_convert($cohort, curated::TYPE));
 
         $cohort = conversion::convert($cohort, curated::TYPE);

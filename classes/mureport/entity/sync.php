@@ -47,19 +47,19 @@ class sync extends entity {
 
     #[\Override]
     public function get_column_names(): array {
-        return ['timequeued', 'timestarted', 'duration', 'status', 'added', 'removed', 'message'];
+        return ['timestarted', 'duration', 'status', 'added', 'removed', 'message', 'claim'];
     }
 
     #[\Override]
     protected function define_columns(string $selector): array {
         $alias = $this->alias;
         $column = match ($selector) {
-            'timequeued', 'timestarted' => $this->create_column(
-                $selector,
-                new lang_string('sync_' . $selector, 'tool_mucohort'),
+            'timestarted' => $this->create_column(
+                'timestarted',
+                new lang_string('sync_timestarted', 'tool_mucohort'),
                 column::TYPE_TIMESTAMP
             )
-                ->add_field($selector, "$alias.$selector")
+                ->add_field('timestarted', "$alias.timestarted")
                 ->set_sortable(true),
             'duration' => $this->create_column('duration', new lang_string('sync_duration', 'tool_mucohort'), column::TYPE_INTEGER)
                 ->add_field('duration', "$alias.duration")
@@ -86,6 +86,8 @@ class sync extends entity {
                 ->set_sortable(true),
             'message' => $this->create_column('message', new lang_string('sync_message', 'tool_mucohort'), column::TYPE_TEXT)
                 ->add_field('message', "$alias.message"),
+            'claim' => $this->create_column('claim', new lang_string('mutask_claim', 'tool_mureport'), column::TYPE_TEXT)
+                ->add_field('claim', "$alias.claim"),
             default => null,
         };
         return $column ? [$column] : [];
@@ -93,7 +95,7 @@ class sync extends entity {
 
     #[\Override]
     public function get_filter_names(): array {
-        return ['status', 'timequeued'];
+        return ['status', 'timestarted'];
     }
 
     #[\Override]
@@ -102,11 +104,11 @@ class sync extends entity {
         $filter = match ($selector) {
             'status' => (new filter\checkboxes($alias, 'status', new lang_string('sync_status', 'tool_mucohort'), "$alias.status"))
                 ->set_options(fn(): array => sync_util::get_statuses()),
-            'timequeued' => new filter\date(
+            'timestarted' => new filter\date(
                 $alias,
-                'timequeued',
-                new lang_string('sync_timequeued', 'tool_mucohort'),
-                "$alias.timequeued"
+                'timestarted',
+                new lang_string('sync_timestarted', 'tool_mucohort'),
+                "$alias.timestarted"
             ),
             default => null,
         };
@@ -127,7 +129,6 @@ class sync extends entity {
         $class = match ($status) {
             sync_util::STATUS_OK => 'text-bg-success',
             sync_util::STATUS_FAILED, sync_util::STATUS_BROKEN => 'text-bg-danger',
-            sync_util::STATUS_QUEUED, sync_util::STATUS_RUNNING, sync_util::STATUS_CANCELREQUESTED => 'text-bg-info',
             default => 'text-bg-secondary',
         };
         return \html_writer::span(s($statuses[$status]), 'badge ' . $class);

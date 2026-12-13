@@ -89,50 +89,39 @@ final class extdb_source {
             $source->id = $DB->insert_record('tool_mucohort_extdb', $source);
         }
 
-        $lockfactory = \core\lock\lock_config::get_lock_factory('tool_mucohort_extdb');
-        $lock = $lockfactory->get_lock('source_' . $source->id, 0);
-        if (!$lock) {
-            $trace->output("External database source $source->id is being fetched already");
+        $source = $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
+        $start = max(time(), (int)$source->timefetchstarted + 1);
+        $DB->update_record('tool_mucohort_extdb', (object)[
+            'id' => $source->id,
+            'timefetchstarted' => $start,
+            'status' => sync::STATUS_RUNNING,
+        ]);
+        $DB->set_field('tool_mucohort_extdb_user', 'stale', 1, ['extdbid' => $source->id]);
+
+        try {
+            $count = self::receive_rows($cohort, $source, $queryid);
+        } catch (\Throwable $ex) {
+            // Keep the old snapshot, rules ignore the stale flag.
+            $trace->output("External database source $source->id failed: " . $ex->getMessage());
+            self::finish($source, $start, sync::STATUS_FAILED);
             return $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
         }
 
-        try {
-            $source = $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
-            $start = max(time(), (int)$source->timefetchstarted + 1);
-            $DB->update_record('tool_mucohort_extdb', (object)[
-                'id' => $source->id,
-                'timefetchstarted' => $start,
-                'status' => sync::STATUS_RUNNING,
-            ]);
-            $DB->set_field('tool_mucohort_extdb_user', 'stale', 1, ['extdbid' => $source->id]);
-
-            try {
-                $count = self::receive_rows($cohort, $source, $queryid);
-            } catch (\Throwable $ex) {
-                // Keep the old snapshot, rules ignore the stale flag.
-                $trace->output("External database source $source->id failed: " . $ex->getMessage());
-                self::finish($source, $start, sync::STATUS_FAILED);
-                return $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
-            }
-
-            if (!$count) {
-                // Empty result is most likely a problem in external database, keep the old snapshot.
-                $DB->set_field('tool_mucohort_extdb_user', 'stale', 0, ['extdbid' => $source->id]);
-                $trace->output("External database source $source->id returned no rows, keeping previous data");
-                self::finish($source, $start, sync::STATUS_REJECTED);
-                return $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
-            }
-
-            // Only the latest fetch may delete rows, an overlapping newer fetch takes over.
-            if ((int)$DB->get_field('tool_mucohort_extdb', 'timefetchstarted', ['id' => $source->id]) === $start) {
-                $DB->delete_records('tool_mucohort_extdb_user', ['extdbid' => $source->id, 'stale' => 1]);
-            }
-            self::resolve_users($cohort, (int)$source->id);
-            self::finish($source, $start, sync::STATUS_OK);
-            $trace->output("External database source $source->id fetched rows: $count");
-        } finally {
-            $lock->release();
+        if (!$count) {
+            // Empty result is most likely a problem in external database, keep the old snapshot.
+            $DB->set_field('tool_mucohort_extdb_user', 'stale', 0, ['extdbid' => $source->id]);
+            $trace->output("External database source $source->id returned no rows, keeping previous data");
+            self::finish($source, $start, sync::STATUS_REJECTED);
+            return $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
         }
+
+        // Only the latest fetch may delete rows, an overlapping newer fetch takes over.
+        if ((int)$DB->get_field('tool_mucohort_extdb', 'timefetchstarted', ['id' => $source->id]) === $start) {
+            $DB->delete_records('tool_mucohort_extdb_user', ['extdbid' => $source->id, 'stale' => 1]);
+        }
+        self::resolve_users($cohort, (int)$source->id);
+        self::finish($source, $start, sync::STATUS_OK);
+        $trace->output("External database source $source->id fetched rows: $count");
 
         return $DB->get_record('tool_mucohort_extdb', ['id' => $source->id], '*', MUST_EXIST);
     }

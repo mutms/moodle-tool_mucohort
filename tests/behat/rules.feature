@@ -114,11 +114,8 @@ Feature: Draft rules of rule-based cohorts
     And the following muform fields in the "dialog[open]" "css_element" match:
       | syncnow | 1 |
     And I click on "Approve rules" "button" in the "dialog[open]" "css_element"
-    And "Run queued sync now" "button" should exist
-    And the following should exist in the mureport:
-      | Status | Added | Removed |
-      | Queued | 0     | 0       |
-    And I run all adhoc tasks
+    And I should see "Sync queued"
+    And I run all ad-hoc tasks
     And I reload the page
     And the following should exist in the mureport:
       | Status   | Added | Removed |
@@ -137,9 +134,7 @@ Feature: Draft rules of rule-based cohorts
     And I press "Sync now"
     And I should see "Membership is updated with active rules by a background task" in the "dialog[open]" "css_element"
     And I click on "Sync now" "button" in the "dialog[open]" "css_element"
-    And the following should exist in the mureport:
-      | Status | Added | Removed |
-      | Queued | 0     | 0       |
+    And I should see "Sync queued"
     And I click on "Active rules" "link" in the ".secondary-navigation" "css_element"
     And "Draft rules" "link" should not exist in the ".secondary-navigation" "css_element"
     When I press "Modify rules"

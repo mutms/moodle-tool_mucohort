@@ -121,6 +121,13 @@ final class instant_sync_test extends \advanced_testcase {
         $this->assertTrue(sync::sync_user($cohort, (int)$user1->id));
         $this->assertFalse($this->is_member($cohort, (int)$user1->id));
 
+        // Instant syncs with changes are recorded without claim.
+        $records = $DB->get_records('tool_mucohort_sync', ['mucohortid' => $cohort->get_mucohort()->id], 'id ASC');
+        $this->assertSame([(int)$user1->id, (int)$user1->id], array_map('intval', array_column($records, 'userid')));
+        $this->assertSame([null, null], array_column($records, 'claim'));
+        $this->assertSame(['1', '0'], array_column($records, 'added'));
+        $this->assertSame(['0', '1'], array_column($records, 'removed'));
+
         // Add-only keeps members, blocked are removed.
         cohort_add_member($cohort->get_id(), $user1->id);
         $cohort->update((object)['synctype' => rules::SYNCTYPE_ADDONLY]);

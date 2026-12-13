@@ -60,7 +60,7 @@ $handler = handler::from_request();
 // Sync uses the active rules as they were when the dialog was opened.
 $currenthash = sha1((string)$cohort->get_rules_record()->rulesjson);
 
-if (sync::get_current($cohort)) {
+if (sync::is_pending($cohort)) {
     $message = html_writer::div(get_string('sync_already', 'tool_mucohort'), 'alert alert-info');
     $submit = null;
 } else if (!sync::can_sync($cohort)) {
@@ -85,7 +85,7 @@ if ($form->is_cancelled()) {
 }
 
 if ($form->get_data() && $submit !== null) {
-    sync::queue($cohort);
+    sync::request_sync($cohort);
     $handler->submitted($returnurl);
 }
 

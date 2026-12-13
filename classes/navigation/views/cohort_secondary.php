@@ -72,14 +72,14 @@ final class cohort_secondary extends \core\navigation\views\secondary {
             $url = new url('/admin/tool/mucohort/cohort_rules.php', ['id' => $cohort->get_id()]);
             $name = get_string('tab_rules_active', 'tool_mucohort');
             $this->add($name, $url, \navigation_node::TYPE_SETTING, null, 'cohort_rules');
-            $url = new url('/admin/tool/mucohort/cohort_sync.php', ['id' => $cohort->get_id()]);
-            $name = get_string('tab_sync', 'tool_mucohort');
-            $this->add($name, $url, \navigation_node::TYPE_SETTING, null, 'cohort_sync');
             if ($cohort->get_rules_record()->pendingrulesjson !== null) {
                 $url = new url('/admin/tool/mucohort/cohort_draft.php', ['id' => $cohort->get_id()]);
                 $name = get_string('tab_rules_draft', 'tool_mucohort');
                 $this->add($name, $url, \navigation_node::TYPE_SETTING, null, 'cohort_draft');
             }
+            $url = new url('/admin/tool/mucohort/cohort_sync.php', ['id' => $cohort->get_id()]);
+            $name = get_string('tab_sync', 'tool_mucohort');
+            $this->add($name, $url, \navigation_node::TYPE_SETTING, null, 'cohort_sync');
         }
 
         // Exceptions are always the second last tab, right before members.

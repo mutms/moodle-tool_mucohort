@@ -74,8 +74,7 @@ Feature: Advanced cohort management camp registry screenshots
     And I make camp screenshot "rules.png" for "tool_mucohort" plugin
     And I press "Approve rules"
     And I click on "Approve rules" "button" in the "dialog[open]" "css_element"
-    And I press "Run queued sync now"
-    And I press "Continue"
+    And I run all ad-hoc tasks
 
     When I am on the "MENTORS" "tool_mucohort > cohort" page
     And I click on "Access" "link" in the ".secondary-navigation" "css_element"

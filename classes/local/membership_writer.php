@@ -53,6 +53,7 @@ final class membership_writer {
             }
             throw $ex;
         }
+        role_sync::update_user($cohortid, $userid, true);
         return true;
     }
 
@@ -71,6 +72,7 @@ final class membership_writer {
             return false;
         }
         cohort_remove_member($cohortid, $userid);
+        role_sync::update_user($cohortid, $userid, false);
         return true;
     }
 }
