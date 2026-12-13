@@ -228,6 +228,7 @@ $string['privacy:metadata:table:tool_mucohort_exception'] = 'Utenti forzati e bl
 $string['privacy:metadata:table:tool_mucohort_extdb'] = 'Fonti da database esterni dei gruppi globali';
 $string['privacy:metadata:table:tool_mucohort_extdb_user'] = 'Utenti restituiti dai database esterni';
 $string['privacy:metadata:table:tool_mucohort_role'] = 'Impostazioni di sincronizzazione dei ruoli dei gruppi globali';
+$string['privacy:metadata:table:tool_mucohort_sync'] = 'Storico delle sincronizzazioni dei singoli utenti';
 $string['role_add'] = 'Aggiungi ruolo';
 $string['role_add_warning'] = 'I membri del gruppo globale ricevono questo ruolo automaticamente. Chiunque possa modificare i membri di questo gruppo globale può quindi assegnare questo ruolo ad altri utenti, ad esempio chi può aggiungere membri, modificare regole o eccezioni, oppure modificare i dati usati dalle regole, come i membri di altri gruppi globali, le iscrizioni ai corsi o i campi del profilo. Aggiungi solo ruoli di cui vuoi davvero delegare l’assegnazione a tutte queste persone nel contesto selezionato.';
 $string['role_assigned'] = 'Membri con il ruolo';

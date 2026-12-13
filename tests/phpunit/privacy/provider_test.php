@@ -49,7 +49,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     public function test_get_metadata(): void {
         $collection = new \core_privacy\local\metadata\collection('tool_mucohort');
         $collection = provider::get_metadata($collection);
-        $this->assertCount(7, $collection->get_collection());
+        $this->assertCount(8, $collection->get_collection());
     }
 
     public function test_export_and_delete(): void {
@@ -77,6 +77,17 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             ]);
         }
 
+        foreach ([$user1, $user2] as $user) {
+            $DB->insert_record('tool_mucohort_sync', [
+                'mucohortid' => $cohort2->get_mucohort()->id, 'userid' => $user->id, 'timestarted' => time(), 'duration' => 0,
+                'added' => 1, 'removed' => 0, 'status' => \tool_mucohort\local\sync::STATUS_OK,
+            ]);
+        }
+        $DB->insert_record('tool_mucohort_sync', [
+            'mucohortid' => $cohort2->get_mucohort()->id, 'timestarted' => time(), 'duration' => 0,
+            'added' => 2, 'removed' => 0, 'status' => \tool_mucohort\local\sync::STATUS_OK,
+        ]);
+
         $contextlist = provider::get_contexts_for_userid($user1->id);
         $this->assertSame([$catcontext->id], array_map('intval', $contextlist->get_contextids()));
 
@@ -96,6 +107,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame('Yes', $data->access['viewmembers']);
         $data = $writer->get_data([get_string('privacy:cohort', 'tool_mucohort', $cohort2->get_id())]);
         $this->assertSame('Pilot', $data->exception['reason']);
+        $this->assertCount(1, $data->sync);
+        $this->assertSame('Yes', $data->sync[0]['added']);
         $data = $writer->get_data([get_string('privacy:cohort', 'tool_mucohort', $cohort1->get_id())]);
         $this->assertSame([$user1->username], $data->externaldatabase);
 
@@ -105,6 +118,9 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertFalse($DB->record_exists('tool_mucohort_exception', ['userid' => $user1->id]));
         $this->assertFalse($DB->record_exists('tool_mucohort_extdb_user', ['userid' => $user1->id]));
         $this->assertTrue($DB->record_exists('tool_mucohort_extdb_user', ['userid' => $user2->id]));
+        $this->assertFalse($DB->record_exists('tool_mucohort_sync', ['userid' => $user1->id]));
+        $this->assertTrue($DB->record_exists('tool_mucohort_sync', ['userid' => $user2->id]));
+        $this->assertSame(1, $DB->count_records_select('tool_mucohort_sync', 'userid IS NULL'));
         $this->assertSame('Cheated', $DB->get_field('tool_mucohort_exception', 'reason', ['userid' => $user2->id, 'type' => exception::TYPE_BLOCKED]));
 
         // Delete for user2 - blocked stays without reason.
@@ -126,6 +142,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         access::set($cohort1, $user1->id, [], false);
         provider::delete_data_for_all_users_in_context($catcontext);
         $this->assertFalse($DB->record_exists('tool_mucohort_access', []));
+        $this->assertSame(0, $DB->count_records_select('tool_mucohort_sync', 'userid IS NOT NULL'));
+        $this->assertSame(1, $DB->count_records('tool_mucohort_sync'));
         $this->assertSame(1, $DB->count_records('tool_mucohort_exception'));
     }
 }

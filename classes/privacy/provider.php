@@ -81,6 +81,10 @@ final class provider implements
             'usercreated' => 'privacy:metadata:field:usercreated',
         ], 'privacy:metadata:table:tool_mucohort_extdb');
 
+        $collection->add_database_table('tool_mucohort_sync', [
+            'userid' => 'privacy:metadata:field:userid',
+        ], 'privacy:metadata:table:tool_mucohort_sync');
+
         $collection->add_subsystem_link('core_cohort', [], 'privacy:metadata:core_cohort');
         $collection->add_subsystem_link('core_role', [], 'privacy:metadata:core_role');
 
@@ -107,14 +111,15 @@ final class provider implements
                                     JOIN {tool_mucohort_extdb_user} xu ON xu.extdbid = x.id
                                    WHERE x.mucohortid = mc.id AND xu.userid = :userid5)
                        OR EXISTS (SELECT 'x' FROM {tool_mucohort_extdb} x WHERE x.mucohortid = mc.id AND x.usercreated = :userid6)
-                       OR EXISTS (SELECT 'x' FROM {tool_mucohort_role} r WHERE r.mucohortid = mc.id AND r.usercreated = :userid7)";
+                       OR EXISTS (SELECT 'x' FROM {tool_mucohort_role} r WHERE r.mucohortid = mc.id AND r.usercreated = :userid7)
+                       OR EXISTS (SELECT 'x' FROM {tool_mucohort_sync} s WHERE s.mucohortid = mc.id AND s.userid = :userid8)";
     }
 
     #[\Override]
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
         $params = [];
-        for ($i = 1; $i <= 7; $i++) {
+        for ($i = 1; $i <= 8; $i++) {
             $params['userid' . $i] = $userid;
         }
         $contextlist->add_from_sql(self::get_cohort_contexts_sql(), $params);
@@ -136,6 +141,7 @@ final class provider implements
             'tool_mucohort_exception' => ['userid', 'usermodified'],
             'tool_mucohort_extdb' => ['usercreated'],
             'tool_mucohort_role' => ['usercreated'],
+            'tool_mucohort_sync' => ['userid'],
         ];
         foreach ($fields as $table => $columns) {
             foreach ($columns as $column) {
@@ -205,6 +211,19 @@ final class provider implements
                 if ($identifiers) {
                     $data['externaldatabase'] = $identifiers;
                 }
+                $syncs = $DB->get_records(
+                    'tool_mucohort_sync',
+                    ['mucohortid' => $cohort->mucohortid, 'userid' => $userid],
+                    'id ASC',
+                    'id, timestarted, added, removed'
+                );
+                foreach ($syncs as $sync) {
+                    $data['sync'][] = [
+                        'timestarted' => transform::datetime($sync->timestarted),
+                        'added' => transform::yesno((bool)$sync->added),
+                        'removed' => transform::yesno((bool)$sync->removed),
+                    ];
+                }
                 if (!$data) {
                     continue;
                 }
@@ -252,6 +271,11 @@ final class provider implements
         );
         // Blocked users stay blocked, only the reason is removed.
         $DB->set_field_select('tool_mucohort_exception', 'reason', null, "mucohortid $cohortsql $usersql", $params);
+        $DB->delete_records_select(
+            'tool_mucohort_sync',
+            "mucohortid $cohortsql AND userid IS NOT NULL $usersql",
+            $params
+        );
         $DB->delete_records_select(
             'tool_mucohort_extdb_user',
             "extdbid IN (SELECT id FROM {tool_mucohort_extdb} WHERE mucohortid $cohortsql) $usersql",

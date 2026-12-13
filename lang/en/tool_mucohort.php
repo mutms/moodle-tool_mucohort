@@ -228,6 +228,7 @@ $string['privacy:metadata:table:tool_mucohort_exception'] = 'Forced and blocked 
 $string['privacy:metadata:table:tool_mucohort_extdb'] = 'External database sources of cohorts';
 $string['privacy:metadata:table:tool_mucohort_extdb_user'] = 'Users returned by external databases';
 $string['privacy:metadata:table:tool_mucohort_role'] = 'Role synchronisation settings of cohorts';
+$string['privacy:metadata:table:tool_mucohort_sync'] = 'Sync history of individual users';
 $string['role_add'] = 'Add role';
 $string['role_add_warning'] = 'Cohort members get this role automatically. Anybody who can change membership of this cohort can therefore give this role to other users, for example people who may add members, edit rules or exceptions, or change data used by the rules such as members of other cohorts, course enrolments or profile fields. Add only roles that you really want to delegate to all of them in the selected context.';
 $string['role_assigned'] = 'Members with role';

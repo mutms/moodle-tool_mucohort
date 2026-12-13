@@ -232,6 +232,7 @@ $string['privacy:metadata:table:tool_mucohort_exception'] = 'Utilizadores força
 $string['privacy:metadata:table:tool_mucohort_extdb'] = 'Fontes de bases de dados externas dos grupos globais';
 $string['privacy:metadata:table:tool_mucohort_extdb_user'] = 'Utilizadores devolvidos por bases de dados externas';
 $string['privacy:metadata:table:tool_mucohort_role'] = 'Configurações de sincronização de papéis dos grupos globais';
+$string['privacy:metadata:table:tool_mucohort_sync'] = 'Histórico de sincronização de utilizadores individuais';
 $string['role_add'] = 'Adicionar papel';
 $string['role_add_warning'] = 'Os membros do grupo global recebem esta função automaticamente. Por isso, qualquer pessoa que possa alterar os membros deste grupo global pode dar esta função a outros utilizadores, por exemplo quem pode adicionar membros, editar regras ou exceções, ou alterar dados usados pelas regras, como os membros de outros grupos globais, as inscrições em disciplinas ou os campos de perfil. Adicione apenas funções cuja atribuição no contexto selecionado queira realmente delegar em todas essas pessoas.';
 $string['role_assigned'] = 'Membros com o papel';
