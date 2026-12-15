@@ -20,6 +20,7 @@
 
 namespace tool_mucohort\phpunit\local;
 
+use tool_mulib\mutask_manager;
 use tool_mucohort\local\exception;
 use tool_mucohort\local\rule\base as rule;
 use tool_mucohort\local\ruleset;
@@ -55,7 +56,7 @@ final class sync_test extends \advanced_testcase {
      * @return \stdClass dequeue result
      */
     private function dequeue(): \stdClass {
-        return \tool_mucohort\mutask\sync::dequeue();
+        return \core\di::get(mutask_manager::class)->dequeue(\tool_mucohort\mutask\sync::class);
     }
 
     /**
@@ -462,7 +463,7 @@ final class sync_test extends \advanced_testcase {
         $this->assertFalse(sync::is_pending($cohort));
 
         // Sync running in another process is not executed.
-        \tool_mucohort\mutask\sync::queue($cohort->get_id());
+        \core\di::get(mutask_manager::class)->queue_idempotent(\tool_mucohort\mutask\sync::class, $cohort->get_id());
         $DB->set_field('tool_mulib_mutask', 'claim', \tool_mulib\local\mulib::uuid7(), []);
         $DB->set_field('tool_mulib_mutask', 'timeclaimexpires', time() + 1000, []);
         $this->assertNull(sync::run($cohort, new \null_progress_trace()));

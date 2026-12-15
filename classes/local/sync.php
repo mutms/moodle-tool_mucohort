@@ -66,7 +66,7 @@ final class sync {
      * @return bool
      */
     public static function is_pending(rules $cohort): bool {
-        return \tool_mucohort\mutask\sync::is_pending($cohort->get_id());
+        return \core\di::get(\tool_mulib\mutask_manager::class)->is_pending(\tool_mucohort\mutask\sync::class, $cohort->get_id());
     }
 
     /**
@@ -122,7 +122,7 @@ final class sync {
      * @param rules $cohort
      */
     public static function request_sync(rules $cohort): void {
-        \core\di::get(\tool_mulib\mutask_requests::class)->process(\tool_mucohort\mutask\sync::class, $cohort->get_id());
+        \core\di::get(\tool_mulib\mutask_manager::class)->process_idempotent(\tool_mucohort\mutask\sync::class, $cohort->get_id());
     }
 
     /**
@@ -132,7 +132,7 @@ final class sync {
      * @param int $userid
      */
     public static function request_user_sync(int $cohortid, int $userid): void {
-        \core\di::get(\tool_mulib\mutask_requests::class)->process(\tool_mucohort\mutask\sync::class, $cohortid, $userid);
+        \core\di::get(\tool_mulib\mutask_manager::class)->process_idempotent(\tool_mucohort\mutask\sync::class, $cohortid, $userid);
     }
 
     /**
@@ -144,8 +144,9 @@ final class sync {
      */
     public static function run(rules $cohort, \progress_trace $trace): ?stdClass {
         $last = self::get_last($cohort);
-        \tool_mucohort\mutask\sync::queue($cohort->get_id());
-        \tool_mucohort\mutask\sync::dequeue($cohort->get_id(), $trace);
+        $manager = \core\di::get(\tool_mulib\mutask_manager::class);
+        $manager->queue_idempotent(\tool_mucohort\mutask\sync::class, $cohort->get_id());
+        $manager->dequeue(\tool_mucohort\mutask\sync::class, $cohort->get_id(), $trace);
         $result = self::get_last($cohort);
         if (!$result || ($last && $last->id == $result->id)) {
             return null;

@@ -20,6 +20,7 @@
 
 namespace tool_mucohort\phpunit\local;
 
+use tool_mulib\mutask_manager;
 use tool_mucohort\local\conversion;
 use tool_mucohort\local\type\base;
 use tool_mucohort\local\type\curated;
@@ -177,7 +178,7 @@ final class conversion_test extends \advanced_testcase {
         \tool_mucohort\local\sync::request_sync($cohort);
         $this->setAdminUser();
         $this->assertFalse(conversion::can_convert($cohort, curated::TYPE));
-        \tool_mucohort\mutask\sync::dequeue();
+        \core\di::get(mutask_manager::class)->dequeue(\tool_mucohort\mutask\sync::class);
         $this->assertTrue(conversion::can_convert($cohort, curated::TYPE));
 
         $cohort = conversion::convert($cohort, curated::TYPE);
